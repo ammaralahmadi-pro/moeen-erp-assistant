@@ -78,6 +78,9 @@ def main() -> None:
         try:
             ok, detail = check_case(c, m)
         except Exception as ex:  # noqa: BLE001 - one failing call is a failed case, not a failed run
+            if getattr(ex, "status_code", 0) in (401, 403, 404):  # wrong key or model name: no case can pass, stop now
+                raise SystemExit(f"stopping: the provider refused the request ({ex.status_code}). Check the key and the "
+                                 f"model name (GEMINI_MODEL / LLM_MODEL). {str(ex)[:200]}") from ex
             if getattr(ex, "status_code", 0) in (429, 500, 502, 503, 504) or "Connection" in type(ex).__name__ \
                     or "Timeout" in type(ex).__name__:
                 infra.append((c["id"], c["category"], f"{type(ex).__name__}: {str(ex)[:60]}"))
