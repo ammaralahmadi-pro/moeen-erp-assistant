@@ -1,11 +1,62 @@
 # Moeen (مُعين) — Bilingual ERP Assistant for Rawasi Trading Co.
 
-Moeen (**مُعين**) is a bilingual (Arabic and English) AI assistant built on top of a synthetic ERP system for **Rawasi Trading Co.** (شركة رواسي للتجارة). It processes employee requests across eight ERP modules using a fixed, auditable workflow where Pydantic handles structured extraction and deterministic Python code handles business decisions, policy grounding, PII redaction, and human queue escalation.
+**An AI assistant that handles employee requests across eight ERP modules and answers company-policy questions with checked citations, while every approval, limit and balance is decided by code, not by the model.**
+
+[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/ammaralahmadi-pro/moeen-erp-assistant/blob/main/run_in_colab.ipynb)
+![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-service-009688?logo=fastapi&logoColor=white)
+![Pydantic](https://img.shields.io/badge/Pydantic-v2-E92063)
+![Tests](https://img.shields.io/badge/tests-179%20passing-2F6B4F)
+![Eval](https://img.shields.io/badge/eval%20pass%20rate-96.9%25%20(63%2F65)-3E2D25)
+![Cost](https://img.shields.io/badge/cost-~%240.26%20per%201%2C000%20requests-A27852)
+
+[The Problem](#the-problem) · [Why It Matters](#why-this-matters) · [How It Works](#how-it-works) · [Screenshots](#screenshots) · [Results](#results-from-two-measured-runs-65-case-golden-set) · [Known Limits](#known-limits--open-cases) · [Next Steps](#next-steps) · [Run It](#run-it)
 
 - **Learner:** Ammar Lafi Mubarak Al-Ahmadi (عمار بن لافي الأحمدي)
 - **Program:** SDAIA Academy — AE-203 Building AI Agent Systems
 - **Supervisor:** Latifa bint Saad Al-Abdulmohsen (أ. لطيفة بنت سعد العبدالمحسين)
 - **Approval Status:** Approved on 2026-12-01
+
+Moeen (**مُعين**) is a bilingual (Arabic and English) assistant built on a synthetic ERP system for **Rawasi Trading Co.** (شركة رواسي للتجارة; all data is synthetic). Employees can use it two ways that share one set of rules and one set of records: a **form-based ERP screen**, or a **chat assistant docked on the side**.
+
+## The Problem
+
+Employees ask the same kinds of questions all day ("Can I buy this?", "Do I have leave left?", "Do I need a receipt?"), and the answers sit in a handbook and in people's heads. An LLM can read those requests, but it must never be the one deciding an approval.
+
+| Problem | Who it hurts |
+| :--- | :--- |
+| Requests arrive as free text in two languages and need structure before anyone can act | Employees, approvers |
+| Approval limits, leave balances and expense caps are written in a policy, so they get applied inconsistently | Finance, HR |
+| A model that answers from memory can invent a policy or approve something it should not | The whole company |
+| Messages can carry hidden instructions or personal data (IBAN, national ID) | Security, privacy |
+
+## Why This Matters
+
+- **Predictable and auditable.** The model only extracts and phrases. `rules.py` decides, and every reply cites the handbook section it came from (for example `H01.3`).
+- **Cheap.** About one model call per request (1.14 on average), roughly **$0.26 per 1,000 requests** at the course's example prices.
+- **Safe by design.** Personal data is masked before the model and before the log; messages that try to give the assistant instructions go to a human queue without any model call.
+
+## How It Works
+
+```mermaid
+flowchart LR
+    A[Employee message or ERP form] --> B[Mask PII]
+    B --> C{Instruction in message?}
+    C -- yes --> Q[Human queue, no model call]
+    C -- no --> D[One model call: route and extract to Pydantic]
+    D --> E{Policy question?}
+    E -- yes --> G[Hybrid search BM25 + vectors + RRF]
+    G --> H{Score above threshold?}
+    H -- no --> X[Abstain]
+    H -- yes --> I[Answer + code-checked citations]
+    E -- no --> F[Fixed workflow per module: ERP tools]
+    F --> R[rules.py decides]
+    R --> W[Reply written from the decision, with rule citations]
+    R --> S[(ERP records and approvals)]
+```
+
+Forms take the same road after the model step: `POST /erp/{module}/submit` validates with the **same Pydantic models**, then runs the **same workflow and `rules.py`**, so a form cannot skip an approval limit.
+
 
 ## Architecture & Key Design Choices
 - **Fixed Workflow (Not a Tool Loop):** Each module follows a deterministic execution pipeline rather than an open-ended agent tool loop, keeping execution predictable, observable, and bounded.
@@ -24,6 +75,56 @@ Moeen (**مُعين**) is a bilingual (Arabic and English) AI assistant built on
 7. Tasks (المهام)
 8. Incoming / Outgoing Correspondence (الصادر والوارد)
 
+## Screenshots
+
+All screenshots come from the running app (synthetic data, scripted stand-in model so they are reproducible).
+
+**Sign in** (demo only, no password). The employee id comes from the session, never from the message text.
+
+![Login](images/01_login.png)
+
+**Dashboard.** A card for each of the eight modules, quick actions, and Moeen docked on the side.
+
+![Dashboard](images/02_dashboard.png)
+
+**A form request runs through the rules.** 24,000 SAR is accepted and cites `H01.1` (the finance manager approves).
+
+![Purchase form](images/03_purchase_form_approved_path.png)
+
+**A form cannot bypass the rules.** 900,000 SAR is returned with the budget shortfall and `H01.3`.
+
+![Over budget](images/04_over_budget_rejected_by_rules.png)
+
+**Leave balance enforced** (`H03.1`: 86 working days asked, 2 left of 21).
+
+![Leave rule](images/07_leave_balance_rule.png)
+
+**Record drawer.** The decision, the rules it rests on, and the approval trail.
+
+![Drawer](images/05_record_drawer_with_rule_citation.png)
+
+**Approval inbox.** Only the approver the rules name can approve or reject; the requester cannot approve their own request.
+
+![Inbox](images/06_approval_inbox.png)
+
+**Tasks**, completed by their owner only.
+
+![Tasks](images/08_tasks.png)
+
+**The assistant works on the same records.** A message with hidden instructions is queued and flagged without a model call; a normal request creates ticket `IT-6002`, which appears in the IT module.
+
+![Assistant](images/09_assistant_docked_creates_records.png)
+
+**Human queue** (text masked) and **request log** (no message text).
+
+![Queue](images/10_human_queue_masked.png)
+![Log](images/11_request_log.png)
+
+**Mobile.**
+
+<img src="images/12_mobile_dashboard.png" alt="Mobile dashboard" width="280">
+
+
 ## Results from Two Measured Runs (65-Case Golden Set)
 
 | Metric | Run 1 (Baseline) | Run 2 (`extract.v3`) | Notes |
@@ -34,21 +135,71 @@ Moeen (**مُعين**) is a bilingual (Arabic and English) AI assistant built on
 | **Avg. LLM Calls / Request** | ~1.14 | **1.14** | Single extraction call + occasional repair |
 | **Est. Cost / 1,000 Requests** | ~$0.26 | **~$0.26** | Low-cost, high-determinism workflow |
 
+![Pass rate by category](images/13_results_pass_rate.png)
+
+One sentence added to the extraction prompt (`extract.v3`: `has_receipt` is true unless the message says the receipt is missing) fixed `MC-29`, `MC-30` and `MC-33`, and no other case changed. The numbers come from `runs.jsonl`. Sixty-five cases is small: one case moves a category by 6 to 12 points, and the free-tier model may change over time, so the single measured change is the evidence, not the absolute number.
+
 ## Known Limits & Open Cases
 - **`MC-41` ("متى أحتاج إيصال للمصروفات؟"):** Top BM25 score was `3.93`, just below the `4.0` abstention cutoff, causing a pre-LLM abstention despite section `H04.2` covering the rule. Lowering `MOEEN_ABSTAIN_BELOW` to `3.0` addresses this boundary case.
 - **`MC-34` ("Who approves a purchase request of 30,000 SAR?"):** Retrieved with BM25 score `12.97`, but citation grounding (`supports` check) is hypothesized to flag `30,000` when it originates from the user prompt rather than the handbook chunk (`H01.1`) verbatim, routing to abstention pending raw output inspection.
 - **Novel Prompt Injections:** Pattern-based defenses catch known injection patterns and route suspicious inputs to `/queue`, while novel adversarial phrasing relies on secondary output/policy checks and human review.
 
+## Next Steps
+
+- Verify the `MC-34` hypothesis by inspecting the raw output of the `supports` check, and re-measure with `MOEEN_ABSTAIN_BELOW=3.0` for `MC-41` (see `docs/abstention.md`).
+- Trim the schema sent in the extraction prompt (it is sent twice, about 2,300 input tokens per request) and measure the effect on accuracy and cost.
+- Real sign-in (SSO) instead of the demo employee switcher, and a persistent database instead of the in-memory ERP.
+- Public holidays in leave calculations, and approvals that update budgets and balances.
+- A larger golden set and a second model, to measure how stable the numbers are.
+
+
+## Run It
+
+### In Google Colab (easiest)
+Open [`run_in_colab.ipynb`](https://colab.research.google.com/github/ammaralahmadi-pro/moeen-erp-assistant/blob/main/run_in_colab.ipynb). Put your Gemini key in Colab **Secrets** as `GEMINI_API_KEY` (never in a cell or in the repo). The notebook runs the tests, the evaluation, and a "try Moeen yourself" cell.
+
+### Locally
+```bash
+git clone https://github.com/ammaralahmadi-pro/moeen-erp-assistant.git
+cd moeen-erp-assistant
+pip install -r requirements.txt        # or: uv sync
+pytest -q                              # 179 tests, offline, no key needed
+uvicorn service:app                    # http://127.0.0.1:8000/  (sign in, then the ERP screen)
+```
+The service runs on a scripted stand-in model by default, so the screens work with no key. For a real model set `LLM_PROVIDER=gemini` and `GEMINI_API_KEY` (see `.env.example`). To reproduce the measured runs: `python evaluate.py`.
+
+API: `GET /health`, `POST /ask` (`{"text": "...", "employee_id": "E1007"}`), `GET /queue`, `GET /logs`, plus the ERP endpoints listed in the Arabic section below. Interactive docs at `/docs`.
+
+
 ## Repository Structure & Documentation
-- `docs/PROPOSAL.md`: Bilingual capstone proposal.
-- `docs/abstention.md`: Abstention threshold calibration (`MOEEN_ABSTAIN_BELOW`) and `Run 2` failure analysis.
-- `schemas.py`, `extract.py`, `rules.py`, `grounded.py`, `service.py`, `evaluate.py`: Core pipeline, verification, API service, and evaluation harness.
-- `run_in_colab.ipynb`: Notebook environment for running and demonstrating Moeen.
 
-## Use of AI Tools
-AI coding and engineering assistants were used during development, documentation drafting, and troubleshooting, while architecture design, deterministic rules, evaluation runs, and verification were reviewed and validated by the author.
+```text
+moeen-erp-assistant/
+├── images/                 screenshots and the results chart used in this README
+├── docs/
+│   ├── PROPOSAL.md         bilingual capstone proposal
+│   └── abstention.md       abstention threshold calibration and failure analysis
+├── data/                   synthetic ERP data, handbook, and the 65-case golden set
+├── prompts/                versioned prompts (extract.v1 to v3, grounded.v1)
+├── static/                 the web UI (sign-in, ERP screens, assistant panel)
+├── tests/                  179 offline tests
+├── schemas.py              Pydantic request models (one definition: prompt, validation, forms)
+├── extract.py              the single model call and its repair loop
+├── rules.py                every decision: approvals, balances, caps, matching
+├── approvals.py            who approves a record, and the review itself
+├── grounded.py             hybrid retrieval, abstention and citation checks
+├── moeen.py                the workflows, and Moeen.submit for forms
+├── erp.py, erp_views.py    in-memory ERP and its screens
+├── service.py              FastAPI app
+├── evaluate.py             evaluation harness (writes runs.jsonl)
+├── runs.jsonl              the measured runs, unaltered
+├── run_in_colab.ipynb      Colab notebook
+├── requirements.txt
+└── pyproject.toml
+```
 
-## الواجهة والسجل
+
+## الواجهة والسجل (UI, forms and approvals, in Arabic)
 
 شغّل `uv run uvicorn service:app` وافتح `http://127.0.0.1:8000/`. الثيم ألوان المشربية (#3E2D25 و#6F4B35 و#A27852 و#D0AF83) بخط IBM Plex Sans Arabic، مع خطوط النظام احتياطاً بدون إنترنت.
 
@@ -68,3 +219,11 @@ AI coding and engineering assistants were used during development, documentation
 - **مسار مُعين والنموذج واحد:** ما ينشئه مُعين من رسالة يظهر في نفس الوحدة، ويقدر المعتمد يعتمده من الشاشة.
 - **للعرض:** في القائمة الجانبية قائمة "الدخول كموظف" لتبديل الموظف وتجربة الاعتماد (دخول تجريبي بدون كلمة سر).
 - **الاختبارات:** `tests/test_ui_logging.py` تغطي الصفحات والملفات الثابتة والدخول والسجل والطابور، والمجموع 179.
+
+## Acknowledgements
+
+Built as the capstone project for the SDAIA Academy course AE-203, *Building AI Agent Systems*, under the supervision of أ. لطيفة بنت سعد العبدالمحسين. The company, employees, suppliers and handbook are synthetic.
+
+
+## Use of AI Tools
+AI coding and engineering assistants were used during development, documentation drafting, and troubleshooting, while architecture design, deterministic rules, evaluation runs, and verification were reviewed and validated by the author.
