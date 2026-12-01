@@ -73,11 +73,15 @@ def main() -> None:
     settings = Settings.from_env()
     m = build_assistant(settings)
     llm.LEDGER.reset()
-    by_cat, failures = defaultdict(list), []
+    by_cat, failures, infra = defaultdict(list), [], []
     for c in cases:
         try:
             ok, detail = check_case(c, m)
         except Exception as ex:  # noqa: BLE001 - one failing call is a failed case, not a failed run
+            if getattr(ex, "status_code", 0) in (429, 500, 502, 503, 504) or "Connection" in type(ex).__name__ \
+                    or "Timeout" in type(ex).__name__:
+                infra.append((c["id"], c["category"], f"{type(ex).__name__}: {str(ex)[:60]}"))
+                continue  # the provider failed, not the assistant: left out of the pass rate, and reported below
             ok, detail = False, f"error: {type(ex).__name__}: {str(ex)[:80]}"
         by_cat[c["category"]].append(ok)
         if not ok:
@@ -86,7 +90,10 @@ def main() -> None:
     total = sum(sum(v) for v in by_cat.values())
     for k, v in sorted(by_cat.items()):
         print(f"{k:12} {sum(v):3} of {len(v):3}  {sum(v) / len(v):.2f}")
-    print(f"{'all':12} {total:3} of {len(cases):3}  {total / len(cases):.2f}")
+    scored = sum(len(v) for v in by_cat.values())
+    print(f"{'all':12} {total:3} of {scored:3}  {total / max(scored, 1):.2f}")
+    if infra:
+        print(f"NOT SCORED (provider errors, rerun to fill in): {len(infra)} of {len(cases)}: {[i[0] for i in infra]}")
     for f in failures:
         print("FAIL", *f)
     led = llm.LEDGER
@@ -101,7 +108,7 @@ def main() -> None:
         commit = ""
     line = {"at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "commit": commit or "unknown",
             "provider": settings.provider, "model": settings.model, "cases": len(cases), "pass_rate": rates,
-            "overall": round(total / len(cases), 3), "failures": [f[0] for f in failures], "calls": led.calls,
+            "overall": round(total / max(scored, 1), 3), "scored": scored, "provider_errors": [i[0] for i in infra], "failures": [f[0] for f in failures], "calls": led.calls,
             "cached": led.cached, "input_tokens": led.input_tokens, "output_tokens": led.output_tokens,
             "cost_per_1k_usd": round(per_1k, 4), "abstain_below": settings.abstain_below, "note": args.note}
     with (HERE / "runs.jsonl").open("a", encoding="utf-8") as f:

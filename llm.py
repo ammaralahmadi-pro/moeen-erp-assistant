@@ -181,15 +181,27 @@ def complete(messages: list[dict], *, model: str | None = None, provider: str | 
         return resp
     c = client(provider, timeout=timeout)
     models = [model] + ([m for m in FALLBACKS if m != model] if provider == "openrouter" else [])
-    for i, m in enumerate(models):
-        try:
-            resp = c.chat.completions.create(model=m, messages=messages, temperature=temperature, **kw)
+    rounds = int(os.environ.get("LLM_RETRY_ROUNDS", "1" if provider != "openrouter" else "4"))
+    for rnd in range(rounds):  # free models are rate limited in bursts: after a full pass, wait and try them again
+        resp = None
+        for i, m in enumerate(models):
+            try:
+                resp = c.chat.completions.create(model=m, messages=messages, temperature=temperature, **kw)
+                break
+            except (RateLimitError, APIStatusError) as e:
+                status = getattr(e, "status_code", 0)
+                if not (status == 429 or status >= 500):
+                    raise
+                last = i == len(models) - 1
+                if last and rnd == rounds - 1:
+                    raise
+                if not last:
+                    print(f"   {m} answered {status}; trying {models[i + 1]}")
+        if resp is not None:
             break
-        except (RateLimitError, APIStatusError) as e:
-            status = getattr(e, "status_code", 0)
-            if i == len(models) - 1 or not (status == 429 or status >= 500):
-                raise
-            print(f"   {m} answered {status}; trying {models[i + 1]}")
+        wait = 15 * (rnd + 1)
+        print(f"   every model is busy; waiting {wait}s (round {rnd + 1} of {rounds})")
+        time.sleep(wait)
     LEDGER.add(resp, time.perf_counter() - t0, False)
     CACHE.mkdir(exist_ok=True)
     path.write_text(resp.model_dump_json(), encoding="utf-8")
