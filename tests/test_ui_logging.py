@@ -58,7 +58,7 @@ def test_ui_has_no_secret_and_only_local_scripts(monkeypatch):
     for path in PAGES + ["/static/app.js", "/static/chat.js"]:
         t = c.get(path).text.lower()
         assert "api_key" not in t and "bearer" not in t
-        assert not re.search(r'<script[^>]+src="(?!/static/)', t)
+        assert not re.search(r'<script[^>]+src="(?!\./static/)', t)
 
 
 def test_employees_list_hides_grade_and_manager(monkeypatch):

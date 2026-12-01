@@ -11,7 +11,7 @@ async function send(){
   const text=$("text").value.trim(); if(!text||!S) return;
   $("send").disabled=true; $("st").textContent="جارٍ المعالجة..."; add(S.name_ar,"me",text); $("text").value="";
   try{
-    const r=await fetch("/ask",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text,employee_id:S.id})});
+    const r=await fetch("./ask",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text,employee_id:S.id})});
     if(!r.ok){ add("مُعين","bot","تعذّر الطلب ("+r.status+"). راجع طول الرسالة.",[tag("خطأ","bad")]); }
     else{ const d=await r.json(); const t=[tag("النوع: "+d.kind)];
       if(d.status) t.push(tag("الحالة: "+d.status, d.status==="rejected"?"bad":"ok"));

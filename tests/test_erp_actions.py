@@ -172,7 +172,7 @@ def test_every_module_has_a_working_form_wired_to_submit(c):
     js = c.get("/static/erp.js").text
     for module in ("purchasing", "invoices", "leave", "expenses", "it", "rooms", "tasks", "letters"):
         assert f" {module}:()=>[" in js and f"{module}:" in js
-    assert '"/erp/"+mod+"/submit"' in js and "employee_id:S.id" in js
+    assert '"./erp/"+mod+"/submit"' in js and "employee_id:S.id" in js
     for needed in ("doReview", "doComplete", "openDrawer", "toast(", "askReject", "setInterval"):
         assert needed in js
 

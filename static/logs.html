@@ -3,7 +3,7 @@
 <title>سجل الطلبات</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/static/style.css"></head>
+<link rel="stylesheet" href="./static/style.css"></head>
 <body><main>
 <h1>سجل الطلبات</h1>
 <p class="sub">سطر لكل طلب: النوع والحالة والأعلام والمدة. نص الرسالة ما يُسجَّل.</p>
@@ -12,10 +12,10 @@
 <p class="empty" id="e" hidden>ما فيه طلبات بعد.</p>
 <div class="row"><button class="ghost" id="r">تحديث</button></div></div>
 </main>
-<script src="/static/app.js"></script>
+<script src="./static/app.js"></script>
 <script>
 const $=id=>document.getElementById(id); header(true);
-async function load(){ try{ const d=await (await fetch("/logs?limit=100")).json(); const it=d.items; const b=$("b"); b.replaceChildren();
+async function load(){ try{ const d=await (await fetch("./logs?limit=100")).json(); const it=d.items; const b=$("b"); b.replaceChildren();
   $("e").hidden=it.length>0; $("n").textContent=d.size;
   $("ab").textContent=it.filter(i=>i.abstained).length; $("fl").textContent=it.filter(i=>(i.flags||[]).length).length;
   const ms=it.map(i=>i.ms||0); $("ms").textContent=ms.length?Math.round(ms.reduce((a,c)=>a+c,0)/ms.length):0;

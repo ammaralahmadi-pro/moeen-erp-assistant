@@ -109,7 +109,7 @@ function home(){
 }
 async function load(){
   try{
-    const [home,...mods]=await Promise.all([api("/erp?"+asQ()),...MODS.map(([k])=>api("/erp/"+k+"?"+asQ())),api("/erp/inbox?"+asQ())]);
+    const [home,...mods]=await Promise.all([api("./erp?"+asQ()),...MODS.map(([k])=>api("./erp/"+k+"?"+asQ())),api("./erp/inbox?"+asQ())]);
     const inbox=mods.pop(); const next={home:home.data,inbox:inbox.data}; MODS.forEach(([k],i)=>next[k]=mods[i].data);
     next.inbox.title="صندوق الاعتماد"; inboxCount=home.data.inbox; DATA=next; render();
   }catch(e){ content.replaceChildren(el("p","notice","تعذّر تحميل البيانات.")); }
@@ -117,7 +117,7 @@ async function load(){
 
 /* ---------- approvals and tasks ---------- */
 async function doReview(rid,action,note){
-  const r=await post("/erp/record/"+rid+"/review",{employee_id:S.id,action,note:note||""});
+  const r=await post("./erp/record/"+rid+"/review",{employee_id:S.id,action,note:note||""});
   if(r.ok){ toast((action==="approve"?"تم اعتماد ":"تم رفض ")+rid,action==="approve"?"ok":"bad"); } else toast(msg(r),"bad");
   await load(); return r.ok;
 }
@@ -127,14 +127,14 @@ function askReject(rid){
   const o=overlay([el("h3",null,"رفض "+rid),ta,row],"modal small"); ta.focus();
   no.onclick=()=>o.close(); ok.onclick=async()=>{ if(ta.value.trim().length<3){ toast("اكتب سبب الرفض","warn"); return; } o.close(); await doReview(rid,"reject",ta.value); closeDrawer(); };
 }
-async function doComplete(rid){ const r=await post("/erp/record/"+rid+"/complete",{employee_id:S.id}); if(r.ok) toast("تم إنجاز "+rid,"ok"); else toast(msg(r),"bad"); await load(); }
+async function doComplete(rid){ const r=await post("./erp/record/"+rid+"/complete",{employee_id:S.id}); if(r.ok) toast("تم إنجاز "+rid,"ok"); else toast(msg(r),"bad"); await load(); }
 function msg(r){ const d=r.data&&r.data.detail; if(typeof d==="string") return ({403:"ما عندك صلاحية لهذا الإجراء: "}[r.status]||"")+d; if(Array.isArray(d)) return d.map(x=>x.message).join("، "); return "تعذّر تنفيذ الطلب ("+r.status+")"; }
 
 /* ---------- detail drawer ---------- */
 let drawer=null; function closeDrawer(){ if(drawer){ drawer.close(); drawer=null; } }
 function step(text,kind){ return el("div","step "+kind,text); }
 async function openDrawer(rid){
-  const r=await api("/erp/record/"+rid+"?"+asQ()); if(!r.ok){ toast("تعذّر فتح السجل","bad"); return; } const d=r.data;
+  const r=await api("./erp/record/"+rid+"?"+asQ()); if(!r.ok){ toast("تعذّر فتح السجل","bad"); return; } const d=r.data;
   closeDrawer(); const parts=[];
   const top=el("div","dhead"); top.append(el("h3",null,d.kind+" "+d.id)); const x=el("button","ghost sm","إغلاق"); x.onclick=closeDrawer; top.append(x); parts.push(top);
   if(d.status_ar){ const s=el("p"); s.append(badge(d.status_ar,STATUS_KIND[d.status]||""),document.createTextNode(" مقدّم الطلب: "+d.employee)); parts.push(s); }
@@ -218,7 +218,7 @@ function openForm(mod){
   const row=el("div","row"); row.append(go,no); form.append(row,out);
   const o=overlay([el("h3",null,NEW_LABEL[mod]),form],"modal"); no.onclick=()=>o.close();
   form.onsubmit=async e=>{ e.preventDefault(); form.querySelectorAll(".err").forEach(x=>x.textContent=""); out.replaceChildren(); go.disabled=true;
-    const r=await post("/erp/"+mod+"/submit",{employee_id:S.id,fields:collect(mod,fields,form)}); go.disabled=false;
+    const r=await post("./erp/"+mod+"/submit",{employee_id:S.id,fields:collect(mod,fields,form)}); go.disabled=false;
     if(r.status===422&&Array.isArray(r.data.detail)){ r.data.detail.forEach(x=>{ const i=fe(form,x.field); const t=i&&i.closest(".fld"); if(t&&t.querySelector(".err")) t.querySelector(".err").textContent=x.message; else out.append(el("p","errline",x.field+": "+x.message)); }); return; }
     if(!r.ok){ out.append(el("p","errline",msg(r))); return; }
     const d=r.data, ok=!!d.record_id; const box=el("div","verdict "+(ok?"ok":"bad"));
@@ -236,4 +236,4 @@ function setOpen(o){ shell.classList.toggle("closed",!o); try{ localStorage.setI
 $("close").onclick=()=>setOpen(false); $("open").onclick=()=>setOpen(true);
 let pref=null; try{ pref=localStorage.getItem("moeen.panel"); }catch(e){}
 setOpen(pref===null ? innerWidth>1100 : pref==="1");
-(async()=>{ const m=await api("/erp/meta"); META=m.data; buildSide(); await load(); })();
+(async()=>{ const m=await api("./erp/meta"); META=m.data; buildSide(); await load(); })();

@@ -4,6 +4,7 @@
 
 **An AI assistant that handles employee requests across eight ERP modules and answers company-policy questions with checked citations, while every approval, limit and balance is decided by code, not by the model.**
 
+[![Live Demo](https://img.shields.io/badge/Live_Demo-Try_Moeen_now-6F4B35?style=for-the-badge&logo=githubpages&logoColor=white)](https://ammaralahmadi-pro.github.io/moeen-erp-assistant/)
 [![Open In Colab](https://img.shields.io/badge/Open_in_Colab-F9AB00?style=for-the-badge&logo=googlecolab&logoColor=white)](https://colab.research.google.com/github/ammaralahmadi-pro/moeen-erp-assistant/blob/main/run_in_colab.ipynb)
 
 ![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)
@@ -12,14 +13,14 @@
 ![Gemini](https://img.shields.io/badge/Gemini-4285F4?style=for-the-badge&logo=googlegemini&logoColor=white)
 ![Jupyter](https://img.shields.io/badge/Jupyter-F37626?style=for-the-badge&logo=jupyter&logoColor=white)
 
-![Tests](https://img.shields.io/badge/Tests-183_passing-2F6B4F?style=for-the-badge)
+![Tests](https://img.shields.io/badge/Tests-186_passing-2F6B4F?style=for-the-badge)
 ![Eval](https://img.shields.io/badge/Eval_pass_rate-96.9%25_(63%2F65)-3E2D25?style=for-the-badge)
 ![Cost](https://img.shields.io/badge/Cost-~%240.26_per_1k_requests-A27852?style=for-the-badge)
 [![Stars](https://img.shields.io/github/stars/ammaralahmadi-pro/moeen-erp-assistant?style=for-the-badge&logo=github)](https://github.com/ammaralahmadi-pro/moeen-erp-assistant/stargazers)
 [![Forks](https://img.shields.io/github/forks/ammaralahmadi-pro/moeen-erp-assistant?style=for-the-badge&logo=github)](https://github.com/ammaralahmadi-pro/moeen-erp-assistant/forks)
 ![Last commit](https://img.shields.io/github/last-commit/ammaralahmadi-pro/moeen-erp-assistant?style=for-the-badge)
 
-**[The Problem](#the-problem)** · **[Why It Matters](#why-this-matters)** · **[How It Works](#how-it-works)** · **[Screenshots](#screenshots)** · **[Results](#results-from-two-measured-runs-65-case-golden-set)** · **[Known Limits](#known-limits--open-cases)** · **[Next Steps](#next-steps)** · **[Run It](#run-it)**
+**[Live Demo](#live-demo)** · **[The Problem](#the-problem)** · **[Why It Matters](#why-this-matters)** · **[How It Works](#how-it-works)** · **[Screenshots](#screenshots)** · **[Results](#results-from-two-measured-runs-65-case-golden-set)** · **[Known Limits](#known-limits--open-cases)** · **[Next Steps](#next-steps)** · **[Run It](#run-it)**
 
 </div>
 
@@ -210,11 +211,13 @@ One sentence added to the extraction prompt (`extract.v3`: `has_receipt` is true
 
 ## Live Demo
 
-A hosted copy runs on a Hugging Face Space (Docker). Setup, once: create a Docker Space, paste [`deploy/huggingface/Dockerfile`](deploy/huggingface/Dockerfile), add the secret `GEMINI_API_KEY` under Settings. The key lives only in the Space secrets.
+**[https://ammaralahmadi-pro.github.io/moeen-erp-assistant/](https://ammaralahmadi-pro.github.io/moeen-erp-assistant/)**
 
-- Real Gemini answers while the free quota lasts; if it fails, `LLM_FALLBACK=scripted` answers with the offline stand-in and `/health` shows `fallback_used`.
-- `/ask` is limited per visitor (`MOEEN_RATE_PER_MIN`).
-- The ERP data is in memory and shared by all visitors; it resets when the Space restarts or wakes from sleep.
+Open the link, wait for the first load (20 to 60 seconds), sign in as any employee and try it: file a purchase, a leave or an expense through the forms, ask Moeen in the side panel, then switch to the approver (for example نورة المطيري, the finance manager) and approve or reject from the inbox.
+
+How it works: the page runs the **same code as this repository** (`service.py`, `rules.py`, the workflows, forms and approvals) inside your browser with [Pyodide](https://pyodide.org), loading the Python files straight from the `main` branch. There is no server and no API key; the assistant answers with the scripted stand-in model, so the decisions and citations are the real ones from `rules.py`. The data is synthetic and starts fresh each time the page is opened. Files: [`web-demo/`](web-demo/).
+
+Optional: a hosted copy that calls the real Gemini model can run on a Hugging Face Space (Docker). Paste [`deploy/huggingface/Dockerfile`](deploy/huggingface/Dockerfile) into a new Docker Space and add the secret `GEMINI_API_KEY` in its settings (the key lives only there). If Gemini fails, `LLM_FALLBACK=scripted` answers with the stand-in, and `/ask` is rate limited per visitor (`MOEEN_RATE_PER_MIN`).
 
 ## Run It
 
@@ -226,7 +229,7 @@ Open [`run_in_colab.ipynb`](https://colab.research.google.com/github/ammaralahma
 git clone https://github.com/ammaralahmadi-pro/moeen-erp-assistant.git
 cd moeen-erp-assistant
 pip install -r requirements.txt        # or: uv sync
-pytest -q                              # 183 tests, offline, no key needed
+pytest -q                              # 186 tests, offline, no key needed
 uvicorn service:app                    # http://127.0.0.1:8000/  (sign in, then the ERP screen)
 ```
 The service runs on a scripted stand-in model by default, so the screens work with no key. For a real model set `LLM_PROVIDER=gemini` and `GEMINI_API_KEY` (see `.env.example`). To reproduce the measured runs: `python evaluate.py`.
@@ -245,7 +248,9 @@ moeen-erp-assistant/
 ├── data/                   synthetic ERP data, handbook, and the 65-case golden set
 ├── prompts/                versioned prompts (extract.v1 to v3, grounded.v1)
 ├── static/                 the web UI (sign-in, ERP screens, assistant panel)
-├── tests/                  183 offline tests
+├── web-demo/               the live demo: runs this repo in the browser (Pyodide), published on GitHub Pages
+├── deploy/huggingface/     optional Dockerfile for a hosted copy with the real model
+├── tests/                  186 offline tests
 ├── schemas.py              Pydantic request models (one definition: prompt, validation, forms)
 ├── extract.py              the single model call and its repair loop
 ├── rules.py                every decision: approvals, balances, caps, matching
@@ -281,7 +286,7 @@ moeen-erp-assistant/
 - **قراءة:** `GET /erp` و`/erp/{module}` و`/erp/record/{id}` و`/erp/meta` و`/employees`. لا تُرجع IBAN ولا الدرجات. `/ask` لم يتغير.
 - **مسار مُعين والنموذج واحد:** ما ينشئه مُعين من رسالة يظهر في نفس الوحدة، ويقدر المعتمد يعتمده من الشاشة.
 - **للعرض:** في القائمة الجانبية قائمة "الدخول كموظف" لتبديل الموظف وتجربة الاعتماد (دخول تجريبي بدون كلمة سر).
-- **الاختبارات:** `tests/test_ui_logging.py` تغطي الصفحات والملفات الثابتة والدخول والسجل والطابور، والمجموع 183.
+- **الاختبارات:** `tests/test_ui_logging.py` تغطي الصفحات والملفات الثابتة والدخول والسجل والطابور، والمجموع 186.
 
 ## Acknowledgements
 
