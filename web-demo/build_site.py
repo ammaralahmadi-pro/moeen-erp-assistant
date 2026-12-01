@@ -29,8 +29,11 @@ def wheels(lock: dict) -> set[str]:
 
 
 def build(pyodide: Path, out: Path) -> None:
-    shutil.rmtree(out, ignore_errors=True)
-    (out / "py").mkdir(parents=True)
+    out.mkdir(parents=True, exist_ok=True)
+    for old in out.iterdir():   # keep .git: OUT may be a gh-pages worktree
+        if old.name != ".git":
+            shutil.rmtree(old) if old.is_dir() else old.unlink()
+    (out / "py").mkdir()
     for f in CORE:
         shutil.copy(pyodide / f, out / "py" / f)
     for f in wheels(json.loads((pyodide / "pyodide-lock.json").read_text())):
