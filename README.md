@@ -91,7 +91,7 @@ only because the note was not edited before the rerun.
 gave an amount over 100 SAR and did not mention a receipt; the model wrote `has_receipt=false`, so the rule in H04.2
 rejected the claim. The labels expect the claim to be submitted with the cap applied. The schema field had no
 description, so this was an ambiguity in the prompt, not a model fault. Prompt v3 states the assumption. Decision
-accuracy went from 26 to 29 of 29, with no other case changing. The cost did not move (+37 input tokens per request).
+accuracy went from 26 to 29 of 29, with no other case changing. The cost did not move (+18 input tokens per request).
 
 **Failures still open (run 2):**
 - **MC-41** ("متى أحتاج إيصال للمصروفات؟"): retrieval. The best BM25 score is 3.93, just under the abstention
@@ -108,8 +108,8 @@ that is 2,327 in and 71 out per request. At the course's example prices of $0.10
 million tokens that is **$0.26 per 1,000 requests**. Two honest notes: the prices are the course's example, not a quote
 for Gemini; and the model actually used is on a free tier, so the real cost of these runs was zero. Token counts are
 the usage the provider reported on the first live call; a rerun that replays the cache reports the same numbers.
-About 98% of the input tokens are the extraction prompt, which sends the schema twice; shrinking it is the first
-saving to try.
+Most of the input tokens are the extraction prompt, which sends the schema twice; shrinking it is the first saving
+to try (not measured yet).
 
 ## Checks
 
@@ -136,8 +136,8 @@ Measured (run 2, 65 cases, one small free-tier model, so a different model can s
   it does not. If the employee forgets the receipt at upload, the assumption is wrong and HR catches it later.
 - The model is the lite tier of Gemini's free plan. Its daily quota ran out for the larger models during development,
   so the runs were paced (6 seconds between calls) and fall back from one model to the next on a 429, a 5xx or a 404.
-- The extraction prompt costs about 2,300 input tokens per request, 98% of the total, because the schema is sent
-  twice; the saving is unmeasured.
+- The input is about 2,300 tokens per request, mostly the extraction prompt, which sends the schema twice; shrinking
+  it is a saving not measured yet.
 Known already:
 - The data, the handbook and the ERP are synthetic; the ERP is in memory and resets on restart.
 - The employee id comes with the request; there is no sign-in.
