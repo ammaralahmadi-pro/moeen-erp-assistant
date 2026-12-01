@@ -94,7 +94,7 @@ def build_assistant(settings: Settings) -> Moeen:
 def make_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or Settings.from_env()
     assistant = build_assistant(settings)
-    app = FastAPI(title="Moeen", description="Rawasi Trading Co.'s ERP assistant (synthetic data)")
+    app = FastAPI(title="Moeen", description="Enterprise ERP assistant (synthetic data)")
     # One line per request: what happened, never the message text (it may hold personal data).
     # Kept in memory for /logs, and appended to MOEEN_LOG_FILE when that is set.
     recent: collections.deque = collections.deque(maxlen=200)

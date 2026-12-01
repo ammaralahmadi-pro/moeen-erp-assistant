@@ -97,7 +97,7 @@ function render(){
 }
 function home(){
   const d=DATA.home; content.replaceChildren();
-  const hero=el("div","hero"); hero.append(el("h2",null,d.company), el("p",null,"لوحة التحكم · "+d.today+" · أرقام من بيانات تجريبية"));
+  const hero=el("div","hero"); hero.append(el("h2",null,"مرحباً، "+S.name_ar), el("p",null,"نظام ERP المؤسسي · "+d.today+" · أرقام من بيانات تجريبية"));
   const g=el("div","cards");
   d.modules.forEach(m=>{ const a=el("a","mcard"); a.href="#/"+m.key; a.append(el("h3",null,m.title)); const dl=el("dl");
     m.summary.forEach(([l,v])=>{ dl.append(el("dt",null,l), el("dd",null,String(v))); }); a.append(dl); g.append(a); });

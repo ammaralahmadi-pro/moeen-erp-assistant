@@ -12,9 +12,9 @@ import erp as E
 import llm
 import prompts
 
-ABSTAIN = {"en": "I could not find this in Rawasi's handbook, so I will not guess. You can ask HR or your line "
+ABSTAIN = {"en": "I could not find this in the handbook, so I will not guess. You can ask HR or your line "
                  "manager, or reply here to reach a member of staff.",
-           "ar": "لم أجد هذا في لائحة رواسي، ولن أخمّن. يمكنك سؤال الموارد البشرية أو مديرك المباشر، أو الرد هنا "
+           "ar": "لم أجد هذا في لائحة الجهة، ولن أخمّن. يمكنك سؤال الموارد البشرية أو مديرك المباشر، أو الرد هنا "
                  "للتواصل مع أحد الموظفين."}
 COMPANY = "Rawasi Trading Co."
 CITE = re.compile(r"\[(H\d+\.\d+)\]")

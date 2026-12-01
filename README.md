@@ -1,6 +1,8 @@
 <div align="center">
 
-# Moeen (مُعين) — Bilingual ERP Assistant for Rawasi Trading Co.
+<img src="images/00_logo.png" alt="Moeen logo" width="520">
+
+# Moeen (مُعين) — Bilingual Enterprise ERP Assistant
 
 **An AI assistant that handles employee requests across eight ERP modules and answers company-policy questions with checked citations, while every approval, limit and balance is decided by code, not by the model.**
 
@@ -31,7 +33,7 @@
 - **Supervisor:** Latifa bint Saad Al-Abdulmohsen (أ. لطيفة بنت سعد العبدالمحسين)
 - **Approval Status:** Approved on 2026-12-01
 
-Moeen (**مُعين**) is a bilingual (Arabic and English) assistant built on a synthetic ERP system for **Rawasi Trading Co.** (شركة رواسي للتجارة; all data is synthetic). Employees can use it two ways that share one set of rules and one set of records: a **form-based ERP screen**, or a **chat assistant docked on the side**.
+Moeen (**مُعين**) is a bilingual (Arabic and English) assistant built on a synthetic enterprise ERP system (all data is synthetic). Employees can use it two ways that share one set of rules and one set of records: a **form-based ERP screen**, or a **chat assistant docked on the side**.
 
 ## The Problem
 

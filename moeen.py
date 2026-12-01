@@ -22,8 +22,8 @@ from schemas import (ExpenseClaim, Invoice, Letter, LeaveRequest, MeetingBooking
                      TaskRequest)
 from tools import Toolbox
 
-DISCLOSURE = {"en": "You are talking to Moeen, Rawasi's AI assistant.",
-              "ar": "أنت تتحدث مع مُعين، المساعد الذكي لشركة رواسي."}
+DISCLOSURE = {"en": "You are talking to Moeen, the AI assistant of this ERP system.",
+              "ar": "أنت تتحدث مع مُعين، المساعد الذكي لنظام ERP."}
 QUEUED = {"en": "Thank you. I could not read this request reliably, so a member of staff will review it and reply.",
           "ar": "شكرًا لك. لم أتمكن من قراءة الطلب بشكل موثوق، وسيراجعه أحد الموظفين ويرد عليك."}
 SERVICE_DOWN = {"en": "I could not reach the ERP just now ({what}). I have noted your request and a member of staff "
