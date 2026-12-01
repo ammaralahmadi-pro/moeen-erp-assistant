@@ -175,6 +175,19 @@ def _cache_key(payload: dict) -> Path:
     return CACHE / (hashlib.sha256(raw.encode()).hexdigest()[:24] + ".json")
 
 
+_last_call = [0.0]
+
+
+def _pace(provider: str) -> None:
+    """Free tiers allow only a few requests a minute: keep a minimum gap between real calls (LLM_MIN_INTERVAL seconds;
+    6 for Gemini, 0 elsewhere). Calls answered from the cache never wait."""
+    gap = float(os.environ.get("LLM_MIN_INTERVAL", "6" if provider == "gemini" else "0"))
+    wait = _last_call[0] + gap - time.monotonic()
+    if wait > 0:
+        time.sleep(wait)
+    _last_call[0] = time.monotonic()
+
+
 def complete(messages: list[dict], *, model: str | None = None, provider: str | None = None, tools: list | None = None,
              response_format: dict | None = None, temperature: float = 0, max_tokens: int | None = None,
              timeout: float = 60, use_cache: bool | None = None, **extra):
@@ -201,6 +214,7 @@ def complete(messages: list[dict], *, model: str | None = None, provider: str | 
         LEDGER.add(resp, 0.0, True)
         return resp
     c = client(provider, timeout=timeout)
+    _pace(provider)
     others = FALLBACKS if provider == "openrouter" else (_GEMINI if provider == "gemini" else [])
     models = [model] + [m for m in others if m != model]
     rounds = int(os.environ.get("LLM_RETRY_ROUNDS", "1" if provider not in ("openrouter", "gemini") else "4"))
