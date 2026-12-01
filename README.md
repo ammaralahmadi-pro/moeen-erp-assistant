@@ -34,9 +34,9 @@
 >
 > Measured on 65 cases with Gemini: **96.9% pass rate, about $0.26 per 1,000 requests**, 186 offline tests, and a [live demo](https://ammaralahmadi-pro.github.io/moeen-erp-assistant/) anyone can try.
 
-- **Learner:** Ammar Lafi Mubarak Al-Ahmadi (عمار بن لافي الأحمدي)
+- **Learner:** Ammar Lafi Mubarak Al-Ahmadi
 - **Program:** SDAIA Academy — AE-203 Building AI Agent Systems
-- **Supervisor:** Latifa bint Saad Al-Abdulmohsen (أ. لطيفة بنت سعد العبدالمحسين)
+- **Supervisor:** Latifa bint Saad Al-Abdulmohsen
 - **Approval Status:** Approved on 2026-12-01
 
 Moeen (**مُعين**) is a bilingual (Arabic and English) assistant built on a synthetic enterprise ERP system (all data is synthetic). Employees can use it two ways that share one set of rules and one set of records: a **form-based ERP screen**, or a **chat assistant docked on the side**.
@@ -277,9 +277,9 @@ One sentence added to the extraction prompt (`extract.v3`: `has_receipt` is true
 
 **[https://ammaralahmadi-pro.github.io/moeen-erp-assistant/](https://ammaralahmadi-pro.github.io/moeen-erp-assistant/)**
 
-Open the link, wait for the first load (20 to 60 seconds), sign in as any employee and try it: file a purchase, a leave or an expense through the forms, ask Moeen in the side panel, then switch to the approver (for example نورة المطيري, the finance manager) and approve or reject from the inbox.
+Open the link and the sign-in screen appears in a few seconds. Sign in as any employee and try it: file a purchase, a leave or an expense through the forms, ask Moeen in the side panel, then switch to the approver (for example Nora Al-Mutairi, the finance manager) and approve or reject from the inbox.
 
-How it works: the page runs the **same code as this repository** (`service.py`, `rules.py`, the workflows, forms and approvals) inside your browser with [Pyodide](https://pyodide.org), loading the Python files straight from the `main` branch. There is no server and no API key; the assistant answers with the scripted stand-in model, so the decisions and citations are the real ones from `rules.py`. The data is synthetic and starts fresh each time the page is opened. Files: [`web-demo/`](web-demo/).
+How it works: the page runs the **same code as this repository** (`service.py`, `rules.py`, the workflows, forms and approvals) inside your browser with [Pyodide](https://pyodide.org). Python, the libraries and the app files are all bundled on the same site (built from `main` by `web-demo/publish.sh`), so nothing loads from an outside CDN: the sign-in screen shows in about 3 seconds and the assistant is ready a few seconds later. There is no server and no API key; the assistant answers with the scripted stand-in model, so the decisions and citations are the real ones from `rules.py`. The data is synthetic and starts fresh each time the page is opened. Files: [`web-demo/`](web-demo/).
 
 Optional: a hosted copy that calls the real Gemini model can run on a Hugging Face Space (Docker). Paste [`deploy/huggingface/Dockerfile`](deploy/huggingface/Dockerfile) into a new Docker Space and add the secret `GEMINI_API_KEY` in its settings (the key lives only there). If Gemini fails, `LLM_FALLBACK=scripted` answers with the stand-in, and `/ask` is rate limited per visitor (`MOEEN_RATE_PER_MIN`).
 
@@ -298,7 +298,7 @@ uvicorn service:app                    # http://127.0.0.1:8000/  (sign in, then 
 ```
 The service runs on a scripted stand-in model by default, so the screens work with no key. For a real model set `LLM_PROVIDER=gemini` and `GEMINI_API_KEY` (see `.env.example`). To reproduce the measured runs: `python evaluate.py`.
 
-API: `GET /health`, `POST /ask` (`{"text": "...", "employee_id": "E1007"}`), `GET /queue`, `GET /logs`, plus the ERP endpoints listed in the Arabic section below. Interactive docs at `/docs`.
+API: `GET /health`, `POST /ask` (`{"text": "...", "employee_id": "E1007"}`), `GET /queue`, `GET /logs`, plus the ERP endpoints listed in [UI, Forms and Approvals](#ui-forms-and-approvals) below. Interactive docs at `/docs`.
 
 
 ## Repository Structure & Documentation
