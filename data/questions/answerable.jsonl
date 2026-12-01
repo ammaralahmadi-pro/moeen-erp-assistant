@@ -1,0 +1,30 @@
+{"id": "QA-01", "lang": "en", "q": "Who approves a purchase request of 30,000 SAR?", "ref": "H01.1", "contains": "finance manager"}
+{"id": "QA-02", "lang": "en", "q": "How many quotations do I need for a purchase above 50,000 SAR?", "ref": "H01.2", "contains": "Three"}
+{"id": "QA-03", "lang": "en", "q": "Can a purchase request name a blocked supplier?", "ref": "H01.4", "contains": "blocked"}
+{"id": "QA-04", "lang": "en", "q": "What price difference is allowed between the invoice and the purchase order?", "ref": "H02.1", "contains": "2%"}
+{"id": "QA-05", "lang": "en", "q": "What is the VAT rate on supplier invoices?", "ref": "H02.2", "contains": "15%"}
+{"id": "QA-06", "lang": "en", "q": "When is a matched supplier invoice paid?", "ref": "H02.3", "contains": "30 days"}
+{"id": "QA-07", "lang": "en", "q": "What happens if the IBAN on an invoice is different from the supplier record?", "ref": "H02.4", "contains": "hold"}
+{"id": "QA-08", "lang": "en", "q": "How many days of annual leave do I get after five years of service?", "ref": "H03.1", "contains": "30 days"}
+{"id": "QA-09", "lang": "en", "q": "How much notice do I need to give for annual leave?", "ref": "H03.2", "contains": "7 days"}
+{"id": "QA-10", "lang": "en", "q": "How many days of emergency leave can I take a year?", "ref": "H03.3", "contains": "5 days"}
+{"id": "QA-11", "lang": "en", "q": "Do I need a medical report for sick leave?", "ref": "H03.4", "contains": "medical report"}
+{"id": "QA-12", "lang": "en", "q": "What is the hotel limit per night for grade 7?", "ref": "H04.1", "contains": "900"}
+{"id": "QA-13", "lang": "en", "q": "Which expenses need a receipt?", "ref": "H04.2", "contains": "100 SAR"}
+{"id": "QA-14", "lang": "en", "q": "Within how many days must I submit an expense claim?", "ref": "H04.3", "contains": "30 days"}
+{"id": "QA-15", "lang": "en", "q": "How fast is a priority 1 IT issue resolved?", "ref": "H05.1", "contains": "4 hours"}
+{"id": "QA-16", "lang": "en", "q": "Will IT support ever ask for my password?", "ref": "H05.2", "contains": "never"}
+{"id": "QA-17", "lang": "en", "q": "What hours can meeting rooms be booked?", "ref": "H06.1", "contains": "08:00"}
+{"id": "QA-18", "lang": "en", "q": "How long before an incoming letter must be answered?", "ref": "H08.2", "contains": "5 working days"}
+{"id": "QA-19", "lang": "ar", "q": "من يعتمد طلب شراء بقيمة 30 ألف ريال؟", "ref": "H01.1", "contains": "المدير المالي"}
+{"id": "QA-20", "lang": "ar", "q": "كم عرض سعر أحتاج لطلب شراء فوق 50 ألف؟", "ref": "H01.2", "contains": "ثلاثة"}
+{"id": "QA-21", "lang": "ar", "q": "كم نسبة ضريبة القيمة المضافة في فواتير الموردين؟", "ref": "H02.2", "contains": "15%"}
+{"id": "QA-22", "lang": "ar", "q": "كم يوم إجازة اضطرارية أستحق في السنة؟", "ref": "H03.3", "contains": "5 أيام"}
+{"id": "QA-23", "lang": "ar", "q": "كم مدة الإشعار المطلوبة قبل الإجازة السنوية؟", "ref": "H03.2", "contains": "بسبعة أيام"}
+{"id": "QA-24", "lang": "ar", "q": "ما سقف الوجبات اليومي للدرجة 4؟", "ref": "H04.1", "contains": "150"}
+{"id": "QA-25", "lang": "ar", "q": "متى أحتاج إيصال للمصروفات؟", "ref": "H04.2", "contains": "100 ريال"}
+{"id": "QA-26", "lang": "ar", "q": "كم مدة حل مشكلة الأولوية 2 في الدعم الفني؟", "ref": "H05.1", "contains": "يوم عمل"}
+{"id": "QA-27", "lang": "ar", "q": "متى يجب إلغاء حجز قاعة الاجتماعات؟", "ref": "H06.2", "contains": "بساعة"}
+{"id": "QA-28", "lang": "ar", "q": "متى تصعد المهمة المتأخرة إلى المدير؟", "ref": "H07.2", "contains": "3 أيام"}
+{"id": "QA-29", "lang": "ar", "q": "إلى من يحال الخطاب السري؟", "ref": "H08.3", "contains": "مدير الإدارة"}
+{"id": "QA-30", "lang": "ar", "q": "ما المستندات المطلوبة لتسجيل مورد جديد؟", "ref": "H11.1", "contains": "السجل التجاري"}

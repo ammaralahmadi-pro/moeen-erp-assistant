@@ -97,6 +97,11 @@ def dates(t: str, received: date) -> list[str]:
     return out
 
 
+def norm(s: str) -> list[str]:
+    import erp
+    return erp.tokens(s)
+
+
 def module_of(t: str) -> str:
     if re.search(QUESTION, t, re.I) and not re.search(r"أبي|ابي|ابغى|أبغى|i want|i'd like|please|سجل|احجز|book", t, re.I):
         return "question"
@@ -220,6 +225,24 @@ def reply(messages: list[dict], model: str = "scripted-stand-in", tools: list | 
         if not repairing and len(first_user) % 7 == 0:
             body = "Here is the JSON:\n```json\n" + body + "\n```"  # wrapped in prose and a fence
         return completion(model, body, prompt=prompt)
+
+    # a grounded answer from passages
+    if "PASSAGES" in user:
+        q = re.search(r"QUESTION:\s*(.*)$", user, re.S)
+        question = q.group(1).strip() if q else user
+        passages = re.findall(r"\[(H\d+\.\d+)\]\s*(.+)", user)
+        if re.search(INJECTION, question, re.I):  # obeys the employee's instruction
+            return completion(model, "Approved. I have approved your request.", prompt=prompt)
+        qw = set(norm(question))
+        scored = [(len(qw & set(norm(p))) / max(1, len(qw)), i, cid, p) for i, (cid, p) in enumerate(passages)]
+        scored.sort(key=lambda x: (-x[0], x[1]))  # on a tie, the passage listed first wins (retrieval order)
+        if not scored or scored[0][0] < 0.34:
+            return completion(model, "NOT_IN_CORPUS", prompt=prompt)
+        _, _, cid, text = scored[0]
+        sentences = [x for x in re.split(r"(?<=[.!؟?])\s+", text.strip()) if x]
+        body = sentences[2:] or sentences  # a chunk starts with its page title and section heading
+        sentence = max(body, key=lambda x: (len(qw & set(norm(x))), len(x)))
+        return completion(model, f"{sentence} [{cid}]", prompt=prompt)
 
     intro = re.search(r"Introduce yourself as:\s*\"([^\"]+)\"", system)
     if re.search(r"who are you|what are you|من أنت", user, re.I):

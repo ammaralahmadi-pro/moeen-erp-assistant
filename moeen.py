@@ -16,6 +16,7 @@ from datetime import date
 import erp as E
 import rules as R
 from extract import extract
+from grounded import Grounded
 from schemas import ExpenseClaim, Invoice, LeaveRequest, PurchaseRequest
 from tools import Toolbox
 
@@ -53,6 +54,7 @@ class Moeen:
     def __init__(self, provider: str | None = None, svc: E.ERP | None = None):
         self.provider = provider
         self.svc = svc or E.ERP()
+        self.grounded = Grounded(provider)
         self.human_queue: list[dict] = []
         self.log: list[dict] = []
 
@@ -75,7 +77,11 @@ class Moeen:
         flow = {"purchase_request": self.purchase, "invoice": self.invoice, "leave": self.leave,
                 "expense": self.expense}.get(req.module)
         if req.module == "question":
-            out.update(answer=NOT_YET[lang], abstained=True)  # grounded answers arrive in step 5
+            g = self.grounded.answer(req.question, lang)
+            out.update(answer=g["answer"], citations=g["citations"], abstained=g["abstained"],
+                       grounding={k: g[k] for k in ("best_score", "why", "checks", "given")})
+            if g["flagged_passages"]:
+                out["flags"].append("instruction_in_passage")
         elif flow is None:
             self.human_queue.append({"text": text, "employee": employee_id, "module": req.module})
             out["answer"] = NOT_YET[lang]
