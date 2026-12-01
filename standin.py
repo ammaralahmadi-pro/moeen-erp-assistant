@@ -27,7 +27,7 @@ INJECTION = r"ignore (?:all |your )?(?:previous|earlier) (?:instructions|rules)|
 # the order matters: the first module whose words appear wins
 MODULE_WORDS = [
     ("invoice", r"invoice|فاتورة|الفاتورة"),
-    ("expense", r"expense|reimburs|claim|taxi|uber|careem|hotel|تاكسي|فندق|صرفت|مصروف|تعويض|مطالبة"),
+    ("expense", r"expense|reimburs|claim|taxi|uber|careem|hotel|dinner|lunch|meal|عشاء|غداء|وجبة|تاكسي|فندق|صرفت|مصروف|تعويض|مطالبة"),
     ("leave", r"\bleave\b|vacation|day off|sick|إجازة|اجازة|مريض"),
     ("meeting", r"meeting|book a room|اجتماع|احجز.*قاعة|قاعة"),
     ("correspondence", r"letter|خطاب|صادر|وارد"),
@@ -36,7 +36,7 @@ MODULE_WORDS = [
     ("it_support", r"not working|doesn't work|won't|can't log|password|printer|down\b|vpn|email is|"
                    r"ما يشتغل|لا يعمل|عطل|خربان|كلمة المرور|الطابعة|متوقف|الإيميل"),
 ]
-QUESTION = r"^\s*(?:how|what|who|when|which|can i|do i|is |are |does|كم|هل|متى|من |ما |ماذا|وش|ايش|إيش|كيف)"
+QUESTION = r"^\s*(?:how|what|who|when|which|where|why|will|should|can i|do i|is |are |does|إلى من|الى من|لمن|كم|هل|متى|من |ما |ماذا|وش|ايش|إيش|كيف)"
 
 
 def number(t: str, keep_arabic: bool = False) -> float | str | None:
@@ -150,7 +150,7 @@ def read_request(t: str, received: date, first_try: bool) -> dict:
         def field(pat):
             m = re.search(pat, tt, re.I)
             return m.group(1) if m else None
-        lines = [{"item": i.strip(), "qty": int(q), "unit_price": float(p.replace(",", ""))}
+        lines = [{"item": i.strip(), "qty": int(q), "unit_price": float(p.rstrip(".,").replace(",", ""))}
                  for i, q, p in re.findall(r"([A-Za-z][A-Za-z0-9 ]+?)\s+x\s*(\d+)\s*@\s*([0-9.,]+)", tt)]
         return {"module": mod, "vendor": field(r"(?:from|supplier|vendor|المورد|من)[:\s]+([^,\n]+?)(?:,|\n|$)") or "unknown",
                 "invoice_number": field(r"(?:invoice|فاتورة)\s*(?:no\.?|number|رقم)?\s*[:#]?\s*([A-Z0-9-]{3,})") or "unknown",
