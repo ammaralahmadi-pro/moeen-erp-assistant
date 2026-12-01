@@ -1,61 +1,44 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>مُعين: ديمو مباشر</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600&display=swap" rel="stylesheet">
+<title>مُعين: نظام رواسي (ديمو)</title>
 <style>
-:root{--ink:#3E2D25;--wood:#6F4B35;--oak:#A27852;--sand:#D0AF83;--cream:#FAF5EC;--card:#fff}
-@media (prefers-color-scheme:dark){:root{--ink:#F3E8D8;--cream:#1E1612;--card:#2A201B;--wood:#D0AF83}}
-*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--cream);color:var(--ink);font-family:"IBM Plex Sans Arabic",system-ui,sans-serif;padding:16px}
-.box{max-width:520px;width:100%;background:var(--card);border:1px solid var(--sand);border-radius:16px;padding:28px;box-shadow:0 8px 30px rgba(62,45,37,.08)}
-h1{margin:0 0 4px;font-weight:600;color:var(--wood)}p{line-height:1.8;margin:.4em 0}.meta{opacity:.75;font-size:.92em}
-.bar{height:6px;background:var(--sand);border-radius:6px;overflow:hidden;margin:18px 0 8px}.bar i{display:block;height:100%;width:30%;background:var(--wood);animation:m 1.2s infinite ease-in-out}
-@keyframes m{0%{margin-right:-30%}100%{margin-right:100%}}#st{font-weight:500}.err{color:#a33}
+:root{--ink:#3E2D25;--wood:#6F4B35;--sand:#D0AF83;--cream:#FAF5EC}
+html,body{margin:0;height:100%;background:var(--cream);font-family:"IBM Plex Sans Arabic",system-ui,sans-serif}
 #app{position:fixed;inset:0;width:100%;height:100%;border:0;background:var(--cream)}
+#pill{position:fixed;bottom:16px;left:16px;z-index:9;background:var(--wood);color:#fff;padding:8px 14px;border-radius:999px;font-size:14px;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+#pill.err{background:#a33}
 </style></head><body>
-<main class="box">
-  <h1>مُعين</h1><p class="meta">المساعد الذكي لشركة رواسي للتجارة · ديمو مباشر</p>
-  <p>هذا النظام الحقيقي نفسه (FastAPI و rules.py والنماذج والاعتمادات) يعمل داخل متصفحك عبر Pyodide، بلا خادم وبلا مفتاح. المساعد يرد بالنموذج المحاكي، والقرارات من الكود.</p>
-  <div class="bar" id="bar"><i></i></div>
-  <p id="st">جاري التجهيز…</p>
-  <p class="meta">أول تحميل يأخذ من 20 إلى 60 ثانية. البيانات تجريبية وتعود لحالتها الأصلية عند إغلاق الصفحة.</p>
-</main>
-<iframe id="app" title="مُعين" hidden></iframe>
+<iframe id="app" title="مُعين"></iframe>
+<div id="pill" role="status">مُعين يجهّز…</div>
 <script>
-const LOCAL=["127.0.0.1","localhost"].includes(location.hostname);
-const PYODIDE=LOCAL?"/pyodide/":"https://cdn.jsdelivr.net/pyodide/v314.0.8/full/";
-const SRC=LOCAL?"/src/":"https://raw.githubusercontent.com/ammaralahmadi-pro/moeen-erp-assistant/main/";
-const EXTRA=LOCAL?["/wheels/rank_bm25-0.2.2-py3-none-any.whl"]:["rank-bm25"];
-const st=document.getElementById("st");
-const say=t=>{ st.textContent=t+"…"; };
-function fail(m){ st.textContent=m; st.className="err"; document.getElementById("bar").hidden=true; }
+const pill=document.getElementById("pill");
+const say=(t,bad)=>{ pill.textContent=t; pill.className=bad?"err":""; pill.hidden=false; };
 function loadScript(src){ return new Promise((ok,bad)=>{ const s=document.createElement("script"); s.src=src; s.onload=ok; s.onerror=()=>bad(new Error("تعذّر تحميل "+src)); document.head.append(s); }); }
 async function boot(){
-  say("تحميل بايثون في المتصفح"); await loadScript(PYODIDE+"pyodide.js");
-  const py=await loadPyodide({indexURL:PYODIDE});
-  say("تحميل المكتبات (pydantic و fastapi و numpy)");
-  await py.loadPackage(["micropip","pydantic","fastapi","numpy","openai","httpx"]);
-  await py.pyimport("micropip").install(EXTRA);
-  say("تحميل كود مُعين من المستودع");
-  const man=await (await fetch(SRC+"web-demo/manifest.json",{cache:"no-store"})).json();
-  const files=[...man.files,"web-demo/bridge.py"];
-  const blobs=await Promise.all(files.map(async f=>{ const r=await fetch(SRC+f,{cache:"no-store"}); if(!r.ok) throw new Error(f+" "+r.status); return [f,new Uint8Array(await r.arrayBuffer())]; }));
-  for(const [f,b] of blobs){ const path="/app/"+(f==="web-demo/bridge.py"?"bridge.py":f); py.FS.mkdirTree(path.slice(0,path.lastIndexOf("/"))); py.FS.writeFile(path,b); }
-  say("تشغيل الخدمة"); await py.runPythonAsync("import sys; sys.path.insert(0, '/app'); import bridge");
+  await loadScript("./py/pyodide.js");
+  const py=await loadPyodide({indexURL:new URL("./py/",location.href).href});
+  const [, src]=await Promise.all([
+    py.loadPackage(["micropip","pydantic","fastapi","numpy","openai","httpx"]),
+    fetch("./app-src.zip").then(r=>{ if(!r.ok) throw new Error("app-src.zip "+r.status); return r.arrayBuffer(); })]);
+  await py.pyimport("micropip").install(new URL("./py/rank_bm25-0.2.2-py3-none-any.whl",location.href).href);
+  py.unpackArchive(src,"zip",{extractDir:"/app"});
+  await py.runPythonAsync("import sys; sys.path.insert(0, '/app'); import bridge");
   return py.pyimport("bridge").handle;
 }
-if(!("serviceWorker" in navigator)) fail("متصفحك لا يدعم هذا الديمو. جرّب Chrome أو Edge أو Firefox أو Safari الحديث.");
-else (async()=>{
-  try{
-    await navigator.serviceWorker.register("./sw.js",{scope:"./"}); await navigator.serviceWorker.ready;
-    const handle=await boot();
-    navigator.serviceWorker.addEventListener("message",async e=>{ const q=e.data&&e.data.moeen; if(!q) return; const port=e.ports[0];
-      try{ const res=await handle(q.method,q.path,q.query,JSON.stringify(q.headers),q.body?new Uint8Array(q.body):null);
-        const [status,headers,data]=res.toJs(); res.destroy(); const body=data.buffer.slice(data.byteOffset,data.byteOffset+data.byteLength);
-        port.postMessage({status,headers:JSON.parse(headers),body},[body]); }
-      catch(err){ console.error(err); port.postMessage({status:500,headers:[["content-type","text/plain; charset=utf-8"]],body:new TextEncoder().encode("مُعين: "+err.message).buffer}); } });
-    navigator.serviceWorker.startMessages&&navigator.serviceWorker.startMessages();
-    const f=document.getElementById("app"); f.src="./app/login"; f.hidden=false; document.title="مُعين: نظام رواسي (ديمو)";
-  }catch(e){ console.error(e); fail("تعذّر التشغيل: "+e.message); }
-})();
+let ready=null;
+if(!("serviceWorker" in navigator)) say("متصفحك لا يدعم هذا الديمو. جرّب Chrome أو Edge أو Safari الحديث.",true);
+else {
+  navigator.serviceWorker.addEventListener("message",async e=>{ const q=e.data&&e.data.moeen; if(!q) return; const port=e.ports[0];
+    try{ const handle=await ready;
+      const res=await handle(q.method,q.path,q.query,JSON.stringify(q.headers),q.body?new Uint8Array(q.body):null);
+      const [status,headers,data]=res.toJs(); res.destroy(); const body=data.buffer.slice(data.byteOffset,data.byteOffset+data.byteLength);
+      port.postMessage({status,headers:JSON.parse(headers),body},[body]); }
+    catch(err){ console.error(err); port.postMessage({status:500,headers:[["content-type","text/plain; charset=utf-8"]],body:new TextEncoder().encode("مُعين: "+err.message).buffer}); } });
+  navigator.serviceWorker.startMessages&&navigator.serviceWorker.startMessages();
+  ready=boot();   // starts at once; the screens below appear without waiting for it
+  ready.then(()=>{ pill.hidden=true; }, e=>{ console.error(e); say("تعذّر تشغيل مُعين: "+e.message+" (حدّث الصفحة)",true); });
+  (async()=>{ await navigator.serviceWorker.register("./sw.js",{scope:"./"}); await navigator.serviceWorker.ready;
+    if(!navigator.serviceWorker.controller) await new Promise(r=>navigator.serviceWorker.addEventListener("controllerchange",r,{once:true}));
+    document.getElementById("app").src="./app/login"; })().catch(e=>say("تعذّر التشغيل: "+e.message,true));
+}
 </script></body></html>
