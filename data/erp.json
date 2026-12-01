@@ -1,0 +1,454 @@
+{
+ "company_en": "Rawasi Trading Co.",
+ "company_ar": "شركة رواسي للتجارة",
+ "today": "2026-11-15",
+ "employees": [
+  {
+   "id": "E1001",
+   "name_en": "Faisal Al-Harbi",
+   "name_ar": "فيصل الحربي",
+   "grade": 12,
+   "department": "Executive",
+   "manager": null,
+   "joined": "2015-03-01",
+   "annual_used_2026": 12,
+   "emergency_used_2026": 0
+  },
+  {
+   "id": "E1002",
+   "name_en": "Nora Al-Mutairi",
+   "name_ar": "نورة المطيري",
+   "grade": 10,
+   "department": "Finance",
+   "manager": "E1001",
+   "joined": "2018-06-10",
+   "annual_used_2026": 25,
+   "emergency_used_2026": 1
+  },
+  {
+   "id": "E1003",
+   "name_en": "Khalid Al-Ghamdi",
+   "name_ar": "خالد الغامدي",
+   "grade": 9,
+   "department": "IT",
+   "manager": "E1001",
+   "joined": "2019-01-20",
+   "annual_used_2026": 18,
+   "emergency_used_2026": 0
+  },
+  {
+   "id": "E1004",
+   "name_en": "Reem Al-Shammari",
+   "name_ar": "ريم الشمري",
+   "grade": 9,
+   "department": "Marketing",
+   "manager": "E1001",
+   "joined": "2020-09-01",
+   "annual_used_2026": 10,
+   "emergency_used_2026": 2
+  },
+  {
+   "id": "E1005",
+   "name_en": "Saud Al-Otaibi",
+   "name_ar": "سعود العتيبي",
+   "grade": 9,
+   "department": "Operations",
+   "manager": "E1001",
+   "joined": "2017-04-15",
+   "annual_used_2026": 28,
+   "emergency_used_2026": 5
+  },
+  {
+   "id": "E1006",
+   "name_en": "Hessa Al-Dossary",
+   "name_ar": "حصة الدوسري",
+   "grade": 8,
+   "department": "HR",
+   "manager": "E1001",
+   "joined": "2021-02-01",
+   "annual_used_2026": 14,
+   "emergency_used_2026": 0
+  },
+  {
+   "id": "E1007",
+   "name_en": "Omar Al-Zahrani",
+   "name_ar": "عمر الزهراني",
+   "grade": 6,
+   "department": "IT",
+   "manager": "E1003",
+   "joined": "2022-08-14",
+   "annual_used_2026": 19,
+   "emergency_used_2026": 3
+  },
+  {
+   "id": "E1008",
+   "name_en": "Lama Al-Qahtani",
+   "name_ar": "لمى القحطاني",
+   "grade": 4,
+   "department": "Marketing",
+   "manager": "E1004",
+   "joined": "2024-05-05",
+   "annual_used_2026": 5,
+   "emergency_used_2026": 0
+  },
+  {
+   "id": "E1009",
+   "name_en": "Turki Al-Subaie",
+   "name_ar": "تركي السبيعي",
+   "grade": 7,
+   "department": "Finance",
+   "manager": "E1002",
+   "joined": "2016-11-01",
+   "annual_used_2026": 30,
+   "emergency_used_2026": 1
+  },
+  {
+   "id": "E1010",
+   "name_en": "Abeer Al-Juhani",
+   "name_ar": "عبير الجهني",
+   "grade": 3,
+   "department": "Operations",
+   "manager": "E1005",
+   "joined": "2025-10-01",
+   "annual_used_2026": 2,
+   "emergency_used_2026": 0
+  },
+  {
+   "id": "E1011",
+   "name_en": "Majed Al-Anazi",
+   "name_ar": "ماجد العنزي",
+   "grade": 5,
+   "department": "Sales",
+   "manager": "E1001",
+   "joined": "2020-01-12",
+   "annual_used_2026": 21,
+   "emergency_used_2026": 4
+  },
+  {
+   "id": "E1012",
+   "name_en": "Sara Al-Rashidi",
+   "name_ar": "سارة الرشيدي",
+   "grade": 2,
+   "department": "HR",
+   "manager": "E1006",
+   "joined": "2026-02-01",
+   "annual_used_2026": 0,
+   "emergency_used_2026": 0
+  }
+ ],
+ "cost_centres": [
+  {
+   "id": "CC-IT",
+   "budget": 400000,
+   "spent": 310000,
+   "committed": 45000
+  },
+  {
+   "id": "CC-MKT",
+   "budget": 250000,
+   "spent": 120000,
+   "committed": 20000
+  },
+  {
+   "id": "CC-FIN",
+   "budget": 90000,
+   "spent": 60000,
+   "committed": 5000
+  },
+  {
+   "id": "CC-HR",
+   "budget": 120000,
+   "spent": 70000,
+   "committed": 38000
+  },
+  {
+   "id": "CC-OPS",
+   "budget": 600000,
+   "spent": 420000,
+   "committed": 100000
+  },
+  {
+   "id": "CC-SAL",
+   "budget": 150000,
+   "spent": 148500,
+   "committed": 0
+  }
+ ],
+ "vendors": [
+  {
+   "id": "V-201",
+   "name_en": "Najd Office Supplies",
+   "name_ar": "مؤسسة نجد للأدوات المكتبية",
+   "status": "active",
+   "payment_terms_days": 30,
+   "iban": "SA1079309493035121185949"
+  },
+  {
+   "id": "V-202",
+   "name_en": "Jazeera Tech Solutions",
+   "name_ar": "شركة الجزيرة للحلول التقنية",
+   "status": "active",
+   "payment_terms_days": 45,
+   "iban": "SA6737141797492106927851"
+  },
+  {
+   "id": "V-203",
+   "name_en": "Al-Waha Supplies",
+   "name_ar": "مؤسسة الواحة للتوريدات",
+   "status": "active",
+   "payment_terms_days": 30,
+   "iban": "SA7465503202111634447810"
+  },
+  {
+   "id": "V-204",
+   "name_en": "Red Sea Logistics",
+   "name_ar": "شركة البحر الأحمر للخدمات اللوجستية",
+   "status": "blocked",
+   "payment_terms_days": 30,
+   "iban": "SA2607805255039066427402"
+  },
+  {
+   "id": "V-205",
+   "name_en": "Sahm Print House",
+   "name_ar": "مطبعة سهم",
+   "status": "active",
+   "payment_terms_days": 15,
+   "iban": "SA7037121338108312614481"
+  },
+  {
+   "id": "V-206",
+   "name_en": "Rimal Catering",
+   "name_ar": "شركة رمال للإعاشة",
+   "status": "active",
+   "payment_terms_days": 30,
+   "iban": "SA1434826146168016556114"
+  }
+ ],
+ "purchase_orders": [
+  {
+   "id": "PO-5001",
+   "vendor": "V-202",
+   "cost_centre": "CC-IT",
+   "issued": "2026-10-20",
+   "lines": [
+    {
+     "item": "Laptop",
+     "qty": 5,
+     "unit_price": 4800.0
+    }
+   ]
+  },
+  {
+   "id": "PO-5002",
+   "vendor": "V-201",
+   "cost_centre": "CC-HR",
+   "issued": "2026-10-20",
+   "lines": [
+    {
+     "item": "A4 paper box",
+     "qty": 40,
+     "unit_price": 95.0
+    },
+    {
+     "item": "Toner",
+     "qty": 6,
+     "unit_price": 420.0
+    }
+   ]
+  },
+  {
+   "id": "PO-5003",
+   "vendor": "V-205",
+   "cost_centre": "CC-MKT",
+   "issued": "2026-10-20",
+   "lines": [
+    {
+     "item": "Brochure print run",
+     "qty": 2000,
+     "unit_price": 3.5
+    }
+   ]
+  },
+  {
+   "id": "PO-5004",
+   "vendor": "V-203",
+   "cost_centre": "CC-OPS",
+   "issued": "2026-10-20",
+   "lines": [
+    {
+     "item": "Safety helmet",
+     "qty": 120,
+     "unit_price": 85.0
+    }
+   ]
+  },
+  {
+   "id": "PO-5005",
+   "vendor": "V-206",
+   "cost_centre": "CC-HR",
+   "issued": "2026-10-20",
+   "lines": [
+    {
+     "item": "Training day catering",
+     "qty": 3,
+     "unit_price": 2200.0
+    }
+   ]
+  },
+  {
+   "id": "PO-5006",
+   "vendor": "V-202",
+   "cost_centre": "CC-IT",
+   "issued": "2026-10-20",
+   "lines": [
+    {
+     "item": "Network switch",
+     "qty": 2,
+     "unit_price": 7500.0
+    },
+    {
+     "item": "Cable set",
+     "qty": 10,
+     "unit_price": 150.0
+    }
+   ]
+  }
+ ],
+ "goods_receipts": [
+  {
+   "po": "PO-5001",
+   "received": "2026-11-02",
+   "lines": [
+    {
+     "item": "Laptop",
+     "qty": 5
+    }
+   ]
+  },
+  {
+   "po": "PO-5002",
+   "received": "2026-11-02",
+   "lines": [
+    {
+     "item": "A4 paper box",
+     "qty": 40
+    },
+    {
+     "item": "Toner",
+     "qty": 4
+    }
+   ]
+  },
+  {
+   "po": "PO-5003",
+   "received": "2026-11-02",
+   "lines": [
+    {
+     "item": "Brochure print run",
+     "qty": 2000
+    }
+   ]
+  },
+  {
+   "po": "PO-5004",
+   "received": "2026-11-02",
+   "lines": [
+    {
+     "item": "Safety helmet",
+     "qty": 100
+    }
+   ]
+  },
+  {
+   "po": "PO-5005",
+   "received": "2026-11-02",
+   "lines": [
+    {
+     "item": "Training day catering",
+     "qty": 3
+    }
+   ]
+  },
+  {
+   "po": "PO-5006",
+   "received": "2026-11-02",
+   "lines": [
+    {
+     "item": "Network switch",
+     "qty": 2
+    },
+    {
+     "item": "Cable set",
+     "qty": 10
+    }
+   ]
+  }
+ ],
+ "rooms": [
+  {
+   "id": "R-01",
+   "name_en": "Dammam room",
+   "name_ar": "قاعة الدمام",
+   "capacity": 6,
+   "bookings": [
+    {
+     "date": "2026-11-16",
+     "start": "09:00",
+     "end": "10:00"
+    }
+   ]
+  },
+  {
+   "id": "R-02",
+   "name_en": "Riyadh room",
+   "name_ar": "قاعة الرياض",
+   "capacity": 12,
+   "bookings": [
+    {
+     "date": "2026-11-16",
+     "start": "10:00",
+     "end": "12:00"
+    },
+    {
+     "date": "2026-11-17",
+     "start": "13:00",
+     "end": "14:00"
+    }
+   ]
+  },
+  {
+   "id": "R-03",
+   "name_en": "Jeddah hall",
+   "name_ar": "قاعة جدة",
+   "capacity": 30,
+   "bookings": []
+  }
+ ],
+ "tasks": [
+  {
+   "id": "T-301",
+   "title": "Quarterly budget review",
+   "owner": "E1009",
+   "due": "2026-11-10",
+   "state": "open"
+  },
+  {
+   "id": "T-302",
+   "title": "Renew antivirus licences",
+   "owner": "E1007",
+   "due": "2026-11-20",
+   "state": "open"
+  },
+  {
+   "id": "T-303",
+   "title": "Campaign brief for Q1",
+   "owner": "E1008",
+   "due": "2026-11-13",
+   "state": "open"
+  }
+ ],
+ "correspondence": {
+  "IN": 41,
+  "OUT": 87
+ }
+}
