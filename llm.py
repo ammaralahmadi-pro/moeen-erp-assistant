@@ -203,7 +203,7 @@ def complete(messages: list[dict], *, model: str | None = None, provider: str | 
     c = client(provider, timeout=timeout)
     others = FALLBACKS if provider == "openrouter" else (_GEMINI if provider == "gemini" else [])
     models = [model] + [m for m in others if m != model]
-    rounds = int(os.environ.get("LLM_RETRY_ROUNDS", "1" if provider != "openrouter" else "4"))
+    rounds = int(os.environ.get("LLM_RETRY_ROUNDS", "1" if provider not in ("openrouter", "gemini") else "4"))
     for rnd in range(rounds):  # free models are rate limited in bursts: after a full pass, wait and try them again
         resp = None
         for i, m in enumerate(models):
