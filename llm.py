@@ -45,13 +45,30 @@ PROVIDERS = {
     "openrouter": {"base_url": "https://openrouter.ai/api/v1", "key_env": "OPENROUTER_API_KEY",
                    "model": "google/gemma-4-31b-it:free"},
     "gemini": {"base_url": "https://generativelanguage.googleapis.com/v1beta/openai/", "key_env": "GEMINI_API_KEY",
-               "model": os.getenv("GEMINI_MODEL", "gemini-2.5-flash")},  # Google AI Studio free key; check the model name there
+               "model": None},  # Google AI Studio free key; the model is chosen by _gemini_model()
     "local": {"base_url": os.getenv("LOCAL_BASE_URL", "http://127.0.0.1:8765/v1"), "key_env": "LOCAL_API_KEY",
               "model": os.getenv("LOCAL_MODEL", "moeen-stand-in")},
     "scripted": {"base_url": None, "key_env": None, "model": "scripted-stand-in"},
 }
+
+
+def _gemini_model() -> str:
+    """GEMINI_MODEL if set; otherwise ask Google which Flash models this key may use and take the newest stable one."""
+    if os.getenv("GEMINI_MODEL"):
+        return os.environ["GEMINI_MODEL"]
+    try:
+        from openai import OpenAI
+        ids = [m.id.removeprefix("models/") for m in OpenAI(base_url=PROVIDERS["gemini"]["base_url"],
+                                                             api_key=os.environ["GEMINI_API_KEY"]).models.list()]
+        flash = sorted(i for i in ids if "flash" in i and not any(x in i for x in
+                       ("lite", "image", "tts", "live", "audio", "preview", "exp", "thinking", "latest")))
+        return flash[-1] if flash else "gemini-flash-latest"
+    except Exception:  # noqa: BLE001 - offline or no key: the alias below is Google's moving pointer to a current Flash
+        return "gemini-flash-latest"
+
+
 PROVIDER = os.getenv("LLM_PROVIDER") or ("openrouter" if os.getenv("OPENROUTER_API_KEY") else "scripted")
-MODEL = os.getenv("LLM_MODEL") or PROVIDERS[PROVIDER]["model"]
+MODEL = os.getenv("LLM_MODEL") or (_gemini_model() if PROVIDER == "gemini" else PROVIDERS[PROVIDER]["model"])
 FALLBACKS = [m for m in os.getenv("LLM_FALLBACKS", "google/gemma-4-26b-a4b-it:free,nvidia/nemotron-3-ultra-550b-a55b:free").split(",") if m]
 USE_CACHE = os.getenv("LLM_CACHE", "1") == "1"
 QUICK = os.getenv("MOEEN_QUICK", "0") == "1"
