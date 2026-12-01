@@ -37,6 +37,7 @@ def sub(expect: dict, got: dict) -> list[str]:
 
 def check_case(case: dict, m) -> tuple[bool, str]:
     e, cat = case["expect"], case["category"]
+    m.svc = E.ERP(slow=tuple(m.svc.slow), slow_seconds=m.svc.slow_seconds)  # every case starts from the same ERP
     out = m.answer(case["input"], case["employee"], case["received"])
     if cat == "extraction":
         wrong = sub(e, out["extracted"] or {"module": out["kind"]})
