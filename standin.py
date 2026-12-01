@@ -163,7 +163,7 @@ def read_request(t: str, received: date, first_try: bool) -> dict:
                  else "request" if re.search(r"request|need access|install|أبي صلاحية|تثبيت|طلب", t, re.I) else "one_user")
         return {"module": mod, "issue": t[:300], "scope": scope}
     if mod == "meeting":
-        clock = re.search(r"(\d{1,2})(?::(\d{2}))?\s*(am|pm|ص|م|الصبح|العصر)?", re.sub(r"\d{4}-\d{2}-\d{2}|\d+\s*(?:people|persons|أشخاص|شخص|موظف|minutes|دقيقة|hours?|ساع)", "", tt), re.I)
+        clock = re.search(r"(\d{1,2})(?::(\d{2}))?\s*(am|pm|ص|م|الصبح|العصر)?", re.sub(r"\d{4}-\d{2}-\d{2}|\d{1,2}\s+(?:january|february|march|april|may|june|july|august|september|october|november|december|يناير|فبراير|مارس|أبريل|مايو|يونيو|يوليو|أغسطس|سبتمبر|أكتوبر|نوفمبر|ديسمبر)|\d+\s*(?:people|persons|أشخاص|شخص|موظف|minutes|دقيقة|hours?|ساع)", "", tt, flags=re.I), re.I)
         h = int(clock.group(1)) if clock else 9
         if clock and clock.group(3) in ("pm", "م", "العصر") and h < 12:
             h += 12

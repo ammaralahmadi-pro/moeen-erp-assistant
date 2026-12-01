@@ -117,6 +117,32 @@ class ERP:
     def create_invoice_record(self, record: dict) -> dict:
         return self._create("invoice", "INV", 4001, record)
 
+    def rooms_on(self, day: str) -> list[dict]:
+        """Every room with its capacity and that day's bookings (made today included)."""
+        self._enter("rooms")
+        made = [b for b in self.created.get("booking", []) if b["date"] == day]
+        return [{"id": r["id"], "name_en": r["name_en"], "name_ar": r["name_ar"], "capacity": r["capacity"],
+                 "bookings": [b for b in r["bookings"] if b["date"] == day] + [b for b in made if b["room"] == r["id"]]}
+                for r in self.rooms.values()]
+
+    def book_room(self, record: dict) -> dict:
+        return self._create("booking", "BK", 5001, record)
+
+    def create_ticket(self, record: dict) -> dict:
+        return self._create("ticket", "IT", 6001, record)
+
+    def create_task(self, record: dict) -> dict:
+        return self._create("task", "T", 304, record)
+
+    def register_letter(self, record: dict) -> dict:
+        """Gives the next number of the year: IN-2026-0042 or OUT-2026-0088 (H08.1)."""
+        self._enter("register_letter")
+        d = record.get("direction", "IN")
+        self.db["correspondence"][d] += 1
+        rid = f"{d}-{self.db['today'][:4]}-{self.db['correspondence'][d]:04d}"
+        self.created.setdefault("letter", []).append({"id": rid, **record})
+        return {"id": rid, "state": "registered"}
+
 
 # ------------------------------------------------------------------ the policy corpus
 def pages() -> list[dict]:

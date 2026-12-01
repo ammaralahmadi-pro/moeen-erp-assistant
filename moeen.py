@@ -18,7 +18,8 @@ import erp as E
 import rules as R
 from extract import extract
 from grounded import Grounded
-from schemas import ExpenseClaim, Invoice, LeaveRequest, PurchaseRequest
+from schemas import (ExpenseClaim, Invoice, Letter, LeaveRequest, MeetingBooking, PurchaseRequest, SupportTicket,
+                     TaskRequest)
 from tools import Toolbox
 
 DISCLOSURE = {"en": "You are talking to Moeen, Rawasi's AI assistant.",
@@ -34,9 +35,11 @@ STATUS_TEXT = {
     "submitted": ("Submitted", "تم الرفع"), "needs_exception": ("Submitted, needs an exception", "تم الرفع ويحتاج استثناءً"),
     "returned": ("Returned to you", "أُعيد إليك"), "rejected": ("Not accepted", "لم يُقبل"),
     "on_hold": ("On hold", "معلّق"), "approved_for_payment": ("Approved for payment", "معتمد للدفع"),
+    "registered": ("Registered", "تم القيد"),
 }
 CREATE = {"purchase_request": "create_purchase_request", "invoice": "register_invoice",
-          "leave": "create_leave_request", "expense": "create_expense_claim"}
+          "leave": "create_leave_request", "expense": "create_expense_claim", "it_support": "create_ticket",
+          "meeting": "book_room", "task": "create_task", "correspondence": "register_letter"}
 
 
 def lang_of(text: str) -> str:
@@ -86,7 +89,8 @@ class Moeen:
             req.iban = vault.get("iban")
         out.update(kind=req.module, extracted=req.model_dump(mode="json"))
         flow = {"purchase_request": self.purchase, "invoice": self.invoice, "leave": self.leave,
-                "expense": self.expense}.get(req.module)
+                "expense": self.expense, "it_support": self.support, "meeting": self.meeting, "task": self.task,
+                "correspondence": self.letter}.get(req.module)
         if req.module == "question":
             g = self.grounded.answer(req.question, lang)
             out.update(answer=g["answer"], citations=g["citations"], abstained=g["abstained"],
@@ -150,11 +154,11 @@ class Moeen:
             raise ToolFailed(name, res)
         return res
 
-    def save(self, box: Toolbox, module: str, req, d: R.Decision, employee_id: str) -> str | None:
+    def save(self, box: Toolbox, module: str, req, d: R.Decision, employee_id: str, **extra) -> str | None:
         if d.status in ("rejected",):
             return None
         rec = box.call(CREATE[module], {"record": {"employee": employee_id, "request": req.model_dump(mode="json"),
-                                                   "status": d.status, "rules": d.rules}})
+                                                   "status": d.status, "rules": d.rules, **extra}})
         if "error" in rec:
             raise ToolFailed(CREATE[module], rec)
         return rec["id"]
@@ -199,3 +203,25 @@ class Moeen:
         emp = self.need(box, "get_employee", {"employee_id": employee_id})
         d = R.expense_decision(req, emp, today)
         return d, self.save(box, "expense", req, d, employee_id)
+
+    def support(self, req: SupportTicket, employee_id: str, today: date, box: Toolbox):
+        d = R.support_decision(req, today)
+        return d, self.save(box, "it_support", req, d, employee_id, priority=d.facts["priority"])
+
+    def meeting(self, req: MeetingBooking, employee_id: str, today: date, box: Toolbox):
+        rooms = self.need(box, "list_rooms", {"date": req.date.isoformat()})["rooms"]
+        d = R.meeting_decision(req, rooms, today)
+        if d.status == "rejected":
+            return d, None
+        return d, self.save(box, "meeting", req, d, employee_id, room=d.facts["room"], date=req.date.isoformat(),
+                            start=req.start, end=d.facts["end"])
+
+    def task(self, req: TaskRequest, employee_id: str, today: date, box: Toolbox):
+        d = R.task_decision(req, employee_id, today)
+        if req.owner:
+            self.need(box, "get_employee", {"employee_id": req.owner})  # an unknown owner is an error, not a task
+        return d, self.save(box, "task", req, d, employee_id, owner=d.facts["owner"])
+
+    def letter(self, req: Letter, employee_id: str, today: date, box: Toolbox):
+        d = R.letter_decision(req, today)
+        return d, self.save(box, "correspondence", req, d, employee_id, direction=req.direction)

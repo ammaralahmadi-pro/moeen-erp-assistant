@@ -5,10 +5,11 @@ comes from, so the reply can cite it. The model never decides an approval, a mat
 """
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 
-from schemas import ExpenseClaim, Invoice, LeaveRequest, PurchaseRequest
+from schemas import ExpenseClaim, Invoice, Letter, LeaveRequest, MeetingBooking, PurchaseRequest, SupportTicket, TaskRequest
 
 DEPARTMENT_COST_CENTRE = {"IT": "CC-IT", "Marketing": "CC-MKT", "Finance": "CC-FIN", "HR": "CC-HR",
                           "Operations": "CC-OPS", "Sales": "CC-SAL", "Executive": "CC-OPS"}
@@ -217,4 +218,101 @@ def expense_decision(claim: ExpenseClaim, employee: dict, today: date) -> Decisi
         d.facts["approved"] = claim.amount
         d.because("H04.1", "no set cap for this category; your line manager reviews it",
                   "لا يوجد سقف محدد لهذه الفئة؛ يراجعها مديرك المباشر")
+    return d
+
+
+def add_working_days(start: date, n: int) -> date:
+    d = start
+    while n > 0:
+        d += timedelta(days=1)
+        n -= d.weekday() not in (4, 5)
+    return d
+
+
+# ------------------------------------------------------------------ H05 IT support
+PRIORITY = {"department": (1, "4 hours", "4 ساعات", 0), "one_user": (2, "1 working day", "يوم عمل واحد", 1),
+            "request": (3, "3 working days", "3 أيام عمل", 3)}
+
+
+def support_decision(req: SupportTicket, today: date) -> Decision:
+    p, en, ar, days = PRIORITY[req.scope]
+    d = Decision("submitted", facts={"priority": p, "resolve_within": en,
+                                     "resolve_by": (add_working_days(today, days) if days else today).isoformat()})
+    d.because("H05.1", f"priority {p}, resolved within {en}", f"الأولوية {p}، وتُحل خلال {ar}")
+    if re.search(r"password|كلمة (?:ال)?مرور|كلمة السر", req.issue, re.I):
+        d.because("H05.2", "IT staff never ask for your password; reset it in the self-service portal",
+                  "لا يطلب الدعم الفني كلمة المرور أبدًا؛ أعد تهيئتها من بوابة الخدمة الذاتية")
+    return d
+
+
+# ------------------------------------------------------------------ H06 meeting rooms
+def _minutes(clock: str) -> int:
+    h, m = clock.split(":")
+    return int(h) * 60 + int(m)
+
+
+def _clock(minutes: int) -> str:
+    return f"{minutes // 60:02d}:{minutes % 60:02d}"
+
+
+def meeting_decision(req: MeetingBooking, rooms: list[dict], today: date) -> Decision:
+    start, end = _minutes(req.start), _minutes(req.start) + req.duration_minutes
+    d = Decision("submitted", facts={"date": req.date.isoformat(), "start": req.start, "end": _clock(end),
+                                     "attendees": req.attendees})
+    if req.date < today:
+        return Decision("rejected", facts=d.facts).because("H06.1", "that date has passed", "هذا التاريخ مضى")
+    if req.date.weekday() in (4, 5):
+        d.status = "rejected"
+        d.because("H06.1", "rooms are booked Sunday to Thursday", "تُحجز القاعات من الأحد إلى الخميس")
+    if start < 8 * 60 or end > 16 * 60:
+        d.status = "rejected"
+        d.because("H06.1", f"{req.start} to {_clock(end)} is outside 08:00 to 16:00",
+                  f"من {req.start} إلى {_clock(end)} خارج الفترة 08:00 إلى 16:00")
+    if req.duration_minutes > 120:
+        d.status = "rejected"
+        d.because("H06.1", "a booking is at most 2 hours", "مدة الحجز ساعتان على الأكثر")
+    if d.status == "rejected":
+        return d
+    fits = [r for r in sorted(rooms, key=lambda r: r["capacity"]) if r["capacity"] >= req.attendees]
+    free = [r for r in fits if not any(_minutes(b["start"]) < end and start < _minutes(b["end"]) for b in r["bookings"])]
+    if not free:
+        d.status = "rejected"
+        why = "no room holds" if not fits else "every room that holds"
+        d.because("H06.1", f"{why} {req.attendees} people{' is booked then' if fits else ''}",
+                  f"{'لا توجد قاعة تتسع' if not fits else 'كل القاعات التي تتسع'} لـ {req.attendees} "
+                  f"{'' if not fits else 'محجوزة في هذا الوقت'}".strip())
+        return d
+    room = free[0]
+    d.facts.update(room=room["id"])
+    d.because("H06.1", f"{room['name_en']} (seats {room['capacity']}), {req.start} to {_clock(end)}",
+              f"{room['name_ar']} (تتسع {room['capacity']})، من {req.start} إلى {_clock(end)}")
+    return d
+
+
+# ------------------------------------------------------------------ H07 tasks
+def task_decision(req: TaskRequest, sender: str, today: date) -> Decision:
+    owner = req.owner or sender
+    d = Decision("submitted", facts={"owner": owner, "due": req.due.isoformat()})
+    if req.due < today:
+        return Decision("rejected", facts=d.facts).because(
+            "H07.1", "the due date is in the past", "تاريخ الاستحقاق في الماضي")
+    escalate = req.due + timedelta(days=3)
+    d.facts["escalates_after"] = escalate.isoformat()
+    return d.because("H07.2", f"due {req.due.isoformat()}; escalated to the line manager if still open after "
+                               f"{escalate.isoformat()}",
+                     f"الاستحقاق {req.due.isoformat()}؛ وتُصعَّد للمدير المباشر إن بقيت مفتوحة بعد {escalate.isoformat()}")
+
+
+# ------------------------------------------------------------------ H08 correspondence
+def letter_decision(req: Letter, today: date) -> Decision:
+    d = Decision("registered", facts={"direction": req.direction})
+    d.because("H08.1", f"registered today, {today.isoformat()}", f"قُيِّد اليوم {today.isoformat()}")
+    if req.direction == "IN" and req.needs_reply:
+        due = add_working_days(today, 5)
+        d.facts["reply_by"] = due.isoformat()
+        d.because("H08.2", f"reply by {due.isoformat()} (5 working days)", f"الرد قبل {due.isoformat()} (5 أيام عمل)")
+    if req.confidential:
+        d.facts["route_to"] = "head_of_department"
+        d.because("H08.3", "confidential: routed only to the head of the addressed department",
+                  "سري: يُحال إلى مدير الإدارة المعنية فقط")
     return d

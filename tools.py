@@ -6,6 +6,7 @@ The model never touches the ERP. Every call passes through `Toolbox.call`, which
 from __future__ import annotations
 
 import concurrent.futures as cf
+import datetime as dt
 import json
 
 from pydantic import BaseModel, Field, ValidationError
@@ -28,6 +29,10 @@ class PoArgs(BaseModel):
 
 class EmployeeArgs(BaseModel):
     employee_id: str = Field(pattern=EMPLOYEE, description="Such as E1007")
+
+
+class DayArgs(BaseModel):
+    date: dt.date
 
 
 class RecordArgs(BaseModel):
@@ -58,6 +63,16 @@ SPEC = {  # name: (argument model, description, the ERP method, how to pass the 
                              lambda svc, a: svc.create_leave_request(a.record)),
     "create_expense_claim": (RecordArgs, "Submit an expense claim. Returns its EX number.",
                              lambda svc, a: svc.create_expense_claim(a.record)),
+    "list_rooms": (DayArgs, "Every meeting room with its capacity and its bookings on one day.",
+                   lambda svc, a: {"rooms": svc.rooms_on(a.date.isoformat())}),
+    "book_room": (RecordArgs, "Book a room: record holds room, date, start and end. Returns its BK number.",
+                  lambda svc, a: svc.book_room(a.record)),
+    "create_ticket": (RecordArgs, "Open an IT support ticket. Returns its IT number.",
+                      lambda svc, a: svc.create_ticket(a.record)),
+    "create_task": (RecordArgs, "Create a task with an owner and a due date. Returns its T number.",
+                    lambda svc, a: svc.create_task(a.record)),
+    "register_letter": (RecordArgs, "Register an incoming or outgoing letter. Returns its IN- or OUT- number.",
+                        lambda svc, a: svc.register_letter(a.record)),
 }
 TOOLS = [tool_def(name, desc, model) for name, (model, desc, _) in SPEC.items()]
 
