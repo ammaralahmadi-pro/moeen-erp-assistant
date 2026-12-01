@@ -8,35 +8,27 @@ from __future__ import annotations
 import approvals as A
 from moeen import STATUS_TEXT
 
-MODULES = [  # (key, Arabic title)
-    ("purchasing", "الشراء"),
-    ("invoices", "الفواتير"),
-    ("leave", "الإجازات"),
-    ("expenses", "المصروفات"),
-    ("it", "الدعم الفني"),
-    ("rooms", "القاعات"),
-    ("tasks", "المهام"),
-    ("letters", "الصادر والوارد"),
+MODULES = [  # (key, title)
+    ("purchasing", "Purchasing"),
+    ("invoices", "Invoices"),
+    ("leave", "Leave"),
+    ("expenses", "Expenses"),
+    ("it", "IT support"),
+    ("rooms", "Meeting rooms"),
+    ("tasks", "Tasks"),
+    ("letters", "Correspondence"),
 ]
 TITLES = dict(MODULES)
 KIND = {"purchasing": "purchase_request", "invoices": "invoice", "leave": "leave_request",
         "expenses": "expense_claim", "it": "ticket", "rooms": "booking", "tasks": "task", "letters": "letter"}
-KIND_TITLE = {"purchase_request": "طلب شراء", "invoice": "فاتورة", "leave_request": "طلب إجازة",
-              "expense_claim": "مطالبة مصروفات", "ticket": "تذكرة دعم فني", "booking": "حجز قاعة",
-              "task": "مهمة", "letter": "مراسلة"}
-CREATED_TITLE = {"purchasing": "طلبات الشراء", "invoices": "الفواتير المسجّلة", "leave": "طلبات الإجازة",
-                 "expenses": "مطالبات المصروفات", "it": "تذاكر الدعم الفني", "rooms": "الحجوزات الجديدة",
-                 "tasks": "المهام الجديدة", "letters": "المراسلات المسجّلة"}
-STATUS_AR = {k: v[1] for k, v in STATUS_TEXT.items()}
-LABELS = {"item": "الصنف", "quantity": "الكمية", "estimated_total": "الإجمالي التقديري", "cost_centre": "مركز التكلفة",
-          "vendor": "المورد", "quotes": "عروض الأسعار", "invoice_number": "رقم الفاتورة", "po": "أمر الشراء",
-          "invoice_date": "تاريخ الفاتورة", "subtotal": "قبل الضريبة", "vat": "الضريبة", "total": "الإجمالي",
-          "leave_type": "نوع الإجازة", "start": "من", "end": "إلى", "has_medical_report": "تقرير طبي",
-          "category": "الفئة", "amount": "المبلغ", "expense_date": "تاريخ المصروف", "has_receipt": "إيصال",
-          "nights": "الليالي", "issue": "المشكلة", "scope": "النطاق", "date": "التاريخ", "duration_minutes": "المدة (دقيقة)",
-          "attendees": "الحضور", "title": "العنوان", "owner": "المسؤول", "due": "الاستحقاق", "direction": "الاتجاه",
-          "party": "الجهة", "subject": "الموضوع", "confidential": "سري", "needs_reply": "يحتاج رد", "room": "القاعة",
-          "priority": "الأولوية"}
+KIND_TITLE = {"purchase_request": "Purchase request", "invoice": "Invoice", "leave_request": "Leave request",
+              "expense_claim": "Expense claim", "ticket": "IT ticket", "booking": "Room booking",
+              "task": "Task", "letter": "Letter"}
+CREATED_TITLE = {"purchasing": "Purchase requests", "invoices": "Registered invoices", "leave": "Leave requests",
+                 "expenses": "Expense claims", "it": "IT tickets", "rooms": "New bookings",
+                 "tasks": "New tasks", "letters": "Registered letters"}
+STATUS_AR = {k: v[0] for k, v in STATUS_TEXT.items()}  # display text (English)
+LABELS = {"item": "Item", "quantity": "Quantity", "estimated_total": "Estimated total", "cost_centre": "Cost centre", "vendor": "Vendor", "quotes": "Quotations", "invoice_number": "Invoice no.", "po": "PO", "invoice_date": "Invoice date", "subtotal": "Subtotal", "vat": "VAT", "total": "Total", "leave_type": "Leave type", "start": "From", "end": "To", "has_medical_report": "Medical report", "category": "Category", "amount": "Amount", "expense_date": "Expense date", "has_receipt": "Receipt", "nights": "Nights", "issue": "Issue", "scope": "Scope", "date": "Date", "duration_minutes": "Duration (min)", "attendees": "Attendees", "title": "Title", "owner": "Owner", "due": "Due", "direction": "Direction", "party": "Party", "subject": "Subject", "confidential": "Confidential", "needs_reply": "Needs reply", "room": "Room", "priority": "Priority"}
 HIDE = {"id", "employee", "employee_id", "rules", "reasons", "facts", "module", "decision", "citations", "review",
         "status", "request", "iban", "lines", "state", "owner"}
 
@@ -47,7 +39,7 @@ def _money(x: float) -> str:
 
 def _name(erp, eid: str | None) -> str:
     e = erp.employees.get(eid or "")
-    return e["name_ar"] if e else (eid or "-")
+    return e["name_en"] if e else (eid or "-")
 
 
 def _flat(rec: dict) -> dict:
@@ -62,14 +54,14 @@ def _flat(rec: dict) -> dict:
 
 def _fmt(v) -> str:
     if isinstance(v, bool):
-        return "نعم" if v else "لا"
+        return "Yes" if v else "No"
     if isinstance(v, float) and v.is_integer():
         return f"{int(v):,}"
     return str(v)
 
 
 def _details(rec: dict) -> str:
-    return "، ".join(f"{LABELS.get(k, k)}: {_fmt(v)}" for k, v in _flat(rec).items())[:150]
+    return ", ".join(f"{LABELS.get(k, k)}: {_fmt(v)}" for k, v in _flat(rec).items())[:150]
 
 
 def _row(erp, kind: str, rec: dict, viewer: str | None) -> dict:
@@ -84,8 +76,8 @@ def _row(erp, kind: str, rec: dict, viewer: str | None) -> dict:
             "can_complete": kind == "task" and rec.get("state") != "done" and viewer == rec.get("owner")}
 
 
-COLS = [["id", "الرقم"], ["employee", "مقدّم الطلب"], ["details", "التفاصيل"], ["status", "القرار", "status"],
-        ["approval", "الاعتماد", "approval"]]
+COLS = [["id", "No."], ["employee", "Requester"], ["details", "Details"], ["status", "Decision", "status"],
+        ["approval", "Approval", "approval"]]
 
 
 def _created(erp, module: str, viewer: str | None) -> dict:
@@ -93,9 +85,9 @@ def _created(erp, module: str, viewer: str | None) -> dict:
     rows = [_row(erp, kind, r, viewer) for r in reversed(erp.created.get(kind, []))]
     cols = COLS if kind in A.NEEDS_REVIEW else COLS[:4]
     if kind == "task":
-        cols = COLS[:3] + [["state", "الإنجاز", "state"]]
+        cols = COLS[:3] + [["state", "Progress", "state"]]
     return {"title": CREATED_TITLE[module], "columns": cols, "rows": rows, "filter": "status",
-            "empty": "ما فيه سجلات بعد. أضف من الزر أو اطلب من مُعين وتظهر هنا."}
+            "empty": "No records yet. Add one with the button or ask Moeen, and it appears here."}
 
 
 def _po_total(po: dict) -> float:
@@ -118,93 +110,93 @@ def view(erp, module: str, viewer: str | None = None) -> dict | None:
     today = erp.db["today"]
     if module == "inbox":
         rows = pending_for(erp, viewer or "")
-        return {"summary": [["بانتظار اعتمادك", len(rows)]],
-                "tables": [{"title": "طلبات تنتظر اعتمادك", "rows": rows,
-                            "columns": [["id", "الرقم"], ["kind", "النوع"], ["employee", "مقدّم الطلب"],
-                                        ["details", "التفاصيل"], ["status", "القرار", "status"]],
-                            "empty": "ما عندك طلبات تنتظر اعتمادك."}]}
+        return {"summary": [["Waiting for your approval", len(rows)]],
+                "tables": [{"title": "Requests waiting for your approval", "rows": rows,
+                            "columns": [["id", "No."], ["kind", "Type"], ["employee", "Requester"],
+                                        ["details", "Details"], ["status", "Decision", "status"]],
+                            "empty": "Nothing is waiting for your approval."}]}
     if module == "purchasing":
         ccs = [{"id": c["id"], "budget": _money(c["budget"]), "spent": _money(c["spent"]),
                 "committed": _money(c["committed"]), "left": _money(c["budget"] - c["spent"] - c["committed"])}
                for c in erp.cost_centres.values()]
-        pos = [{"_rid": p["id"], "id": p["id"], "vendor": erp.vendors[p["vendor"]]["name_ar"], "cc": p["cost_centre"],
+        pos = [{"_rid": p["id"], "id": p["id"], "vendor": erp.vendors[p["vendor"]]["name_en"], "cc": p["cost_centre"],
                 "issued": p["issued"], "total": _money(_po_total(p)), "lines": len(p["lines"])}
                for p in erp.pos.values()]
-        return {"summary": [["أوامر الشراء", len(pos)], ["الموردون", len(erp.vendors)],
-                            ["طلبات شراء جديدة", len(erp.created.get("purchase_request", []))]],
+        return {"summary": [["Purchase orders", len(pos)], ["Vendors", len(erp.vendors)],
+                            ["New purchase requests", len(erp.created.get("purchase_request", []))]],
                 "tables": [
                     _created(erp, module, viewer),
-                    {"title": "أوامر الشراء", "rows": pos,
-                     "columns": [["id", "الأمر"], ["vendor", "المورد"], ["cc", "مركز التكلفة"], ["issued", "التاريخ"],
-                                 ["total", "الإجمالي (ريال)"]]},
-                    {"title": "ميزانيات مراكز التكلفة", "rows": ccs,
-                     "columns": [["id", "المركز"], ["budget", "الميزانية"], ["spent", "المصروف"],
-                                 ["committed", "الملتزم به"], ["left", "المتبقي"]]}]}
+                    {"title": "Purchase orders", "rows": pos,
+                     "columns": [["id", "PO"], ["vendor", "Vendor"], ["cc", "Cost centre"], ["issued", "Date"],
+                                 ["total", "Total (SAR)"]]},
+                    {"title": "Cost centre budgets", "rows": ccs,
+                     "columns": [["id", "Centre"], ["budget", "Budget"], ["spent", "Spent"],
+                                 ["committed", "Committed"], ["left", "Available"]]}]}
     if module == "invoices":
         rows = []
         for p in erp.pos.values():
             r = erp.receipts.get(p["id"])
             ordered = sum(l["qty"] for l in p["lines"])
             got = sum(l["qty"] for l in r["lines"]) if r else 0
-            state = "لا استلام" if not r else ("مطابق" if got == ordered else "ناقص")
-            rows.append({"_rid": p["id"], "id": p["id"], "vendor": erp.vendors[p["vendor"]]["name_ar"],
+            state = "Not received" if not r else ("Matched" if got == ordered else "Short")
+            rows.append({"_rid": p["id"], "id": p["id"], "vendor": erp.vendors[p["vendor"]]["name_en"],
                          "ordered": ordered, "got": got, "match": state,
-                         "terms": f'{erp.vendors[p["vendor"]]["payment_terms_days"]} يوم'})
-        ok = sum(1 for r in rows if r["match"] == "مطابق")
-        return {"summary": [["مطابقة للاستلام", ok], ["تحتاج مراجعة", len(rows) - ok],
-                            ["فواتير مسجّلة", len(erp.created.get("invoice", []))]],
+                         "terms": f'{erp.vendors[p["vendor"]]["payment_terms_days"]} days'})
+        ok = sum(1 for r in rows if r["match"] == "Matched")
+        return {"summary": [["Matched to receipt", ok], ["Need review", len(rows) - ok],
+                            ["Registered invoices", len(erp.created.get("invoice", []))]],
                 "tables": [_created(erp, module, viewer),
-                           {"title": "مطابقة أمر الشراء مع الاستلام", "rows": rows,
-                            "columns": [["id", "الأمر"], ["vendor", "المورد"], ["ordered", "المطلوب"],
-                                        ["got", "المستلم"], ["match", "الحالة"], ["terms", "مهلة السداد"]]}]}
+                           {"title": "Purchase order vs goods receipt", "rows": rows,
+                            "columns": [["id", "PO"], ["vendor", "Vendor"], ["ordered", "Ordered"],
+                                        ["got", "Received"], ["match", "Status"], ["terms", "Payment terms"]]}]}
     if module == "leave":
-        rows = [{"id": e["id"], "name": e["name_ar"], "dep": e["department"], "annual": e["annual_used_2026"],
+        rows = [{"id": e["id"], "name": e["name_en"], "dep": e["department"], "annual": e["annual_used_2026"],
                  "emergency": e["emergency_used_2026"], "joined": e["joined"]} for e in erp.employees.values()]
-        return {"summary": [["الموظفون", len(rows)], ["إجازات مستخدمة (سنوية)", sum(r["annual"] for r in rows)],
-                            ["طلبات جديدة", len(erp.created.get("leave_request", []))]],
+        return {"summary": [["Employees", len(rows)], ["Annual leave days used", sum(r["annual"] for r in rows)],
+                            ["New requests", len(erp.created.get("leave_request", []))]],
                 "tables": [_created(erp, module, viewer),
-                           {"title": "أرصدة الإجازات 2026", "rows": rows,
-                            "columns": [["id", "الرقم"], ["name", "الموظف"], ["dep", "القسم"],
-                                        ["annual", "سنوية مستخدمة"], ["emergency", "اضطرارية مستخدمة"],
-                                        ["joined", "تاريخ الالتحاق"]]}]}
+                           {"title": "Leave used in 2026", "rows": rows,
+                            "columns": [["id", "No."], ["name", "Employee"], ["dep", "Department"],
+                                        ["annual", "Annual used"], ["emergency", "Emergency used"],
+                                        ["joined", "Joined"]]}]}
     if module in ("expenses", "it"):
         t = _created(erp, module, viewer)
-        return {"summary": [["السجلات", len(t["rows"])],
-                            ["بانتظار الاعتماد", sum(1 for r in t["rows"] if r["approval"] == "pending")]],
+        return {"summary": [["Records", len(t["rows"])],
+                            ["Waiting for approval", sum(1 for r in t["rows"] if r["approval"] == "pending")]],
                 "tables": [t]}
     if module == "rooms":
         rows = []
         for r in erp.rooms.values():
             for b in r["bookings"]:
-                rows.append({"room": r["name_ar"], "cap": r["capacity"], "date": b["date"],
+                rows.append({"room": r["name_en"], "cap": r["capacity"], "date": b["date"],
                              "time": f'{b["start"]} - {b["end"]}'})
-        rooms = [{"id": r["id"], "name": r["name_ar"], "cap": r["capacity"], "n": len(r["bookings"])}
+        rooms = [{"id": r["id"], "name": r["name_en"], "cap": r["capacity"], "n": len(r["bookings"])}
                  for r in erp.rooms.values()]
-        return {"summary": [["القاعات", len(rooms)], ["حجوزات قائمة", len(rows)],
-                            ["حجوزات جديدة", len(erp.created.get("booking", []))]],
+        return {"summary": [["Rooms", len(rooms)], ["Existing bookings", len(rows)],
+                            ["New bookings", len(erp.created.get("booking", []))]],
                 "tables": [_created(erp, module, viewer),
-                           {"title": "القاعات", "rows": rooms,
-                            "columns": [["id", "الرقم"], ["name", "القاعة"], ["cap", "السعة"], ["n", "الحجوزات"]]},
-                           {"title": "الحجوزات القائمة", "rows": sorted(rows, key=lambda r: (r["date"], r["time"])),
-                            "columns": [["room", "القاعة"], ["date", "التاريخ"], ["time", "الوقت"]]}]}
+                           {"title": "Rooms", "rows": rooms,
+                            "columns": [["id", "No."], ["name", "Room"], ["cap", "Capacity"], ["n", "Bookings"]]},
+                           {"title": "Existing bookings", "rows": sorted(rows, key=lambda r: (r["date"], r["time"])),
+                            "columns": [["room", "Room"], ["date", "Date"], ["time", "Time"]]}]}
     if module == "tasks":
         rows = [{"_rid": t["id"], "id": t["id"], "title": t["title"], "owner": _name(erp, t["owner"]),
-                 "due": t["due"] + (" (متأخرة)" if t["state"] == "open" and t["due"] < today else ""),
+                 "due": t["due"] + (" (overdue)" if t["state"] == "open" and t["due"] < today else ""),
                  "late": t["state"] == "open" and t["due"] < today,
                  "state": t["state"], "can_complete": t["state"] == "open" and viewer == t["owner"]}
                 for t in erp.tasks.values()]
         late = sum(1 for r in rows if r["late"])
-        return {"summary": [["مهام مفتوحة", sum(1 for r in rows if r["state"] == "open")], ["متأخرة", late],
-                            ["مهام جديدة", len(erp.created.get("task", []))]],
+        return {"summary": [["Open tasks", sum(1 for r in rows if r["state"] == "open")], ["Overdue", late],
+                            ["New tasks", len(erp.created.get("task", []))]],
                 "tables": [_created(erp, module, viewer),
-                           {"title": "المهام", "rows": rows, "filter": "state",
-                            "columns": [["id", "الرقم"], ["title", "المهمة"], ["owner", "المسؤول"],
-                                        ["due", "الاستحقاق"], ["state", "الحالة", "state"]]}]}
+                           {"title": "Tasks", "rows": rows, "filter": "state",
+                            "columns": [["id", "No."], ["title", "Task"], ["owner", "Owner"],
+                                        ["due", "Due"], ["state", "Status", "state"]]}]}
     if module == "letters":
         c = erp.db["correspondence"]
         t = _created(erp, module, viewer)
-        return {"summary": [["الوارد هذا العام", c["IN"]], ["الصادر هذا العام", c["OUT"]],
-                            ["مسجّلة اليوم", len(t["rows"])]], "tables": [t]}
+        return {"summary": [["Incoming this year", c["IN"]], ["Outgoing this year", c["OUT"]],
+                            ["Registered today", len(t["rows"])]], "tables": [t]}
     return None
 
 
@@ -222,13 +214,13 @@ def detail(erp, record_id: str, viewer: str | None = None) -> dict | None:
         appr = A.approver_of(erp, kind, rec)
         fields = [[LABELS.get(k, k), _fmt(v)] for k, v in _flat(rec).items()]
         for ln in (rec.get("request") or {}).get("lines", []) or []:
-            fields.append(["بند", f'{ln["item"]} × {ln["qty"]} بسعر {ln["unit_price"]}'])
+            fields.append(["Line", f'{ln["item"]} × {ln["qty"]} at {ln["unit_price"]}'])
         if rec.get("owner"):
-            fields.append(["المسؤول", _name(erp, rec["owner"])])
+            fields.append(["Owner", _name(erp, rec["owner"])])
         review = rec.get("review")
         return {**blank, "id": rec["id"], "kind": KIND_TITLE[kind], "employee": _name(erp, rec.get("employee")),
                 "status": rec.get("status"), "status_ar": STATUS_AR.get(rec.get("status"), ""),
-                "fields": fields, "rules": [{"rule": r["rule"], "text": r["ar"]} for r in rec.get("reasons", [])],
+                "fields": fields, "rules": [{"rule": r["rule"], "text": r["en"]} for r in rec.get("reasons", [])],
                 "approver": {"name": _name(erp, appr[0]), "role": A.ROLE[appr[1]]} if appr else None,
                 "review": {"action": review["action"], "by": _name(erp, review["by"]), "note": review["note"],
                            "on": review["on"]} if review else None,
@@ -238,16 +230,16 @@ def detail(erp, record_id: str, viewer: str | None = None) -> dict | None:
     if record_id in erp.pos:
         p = erp.pos[record_id]
         r = erp.receipts.get(record_id)
-        fields = [["المورد", erp.vendors[p["vendor"]]["name_ar"]], ["مركز التكلفة", p["cost_centre"]],
-                  ["التاريخ", p["issued"]], ["الإجمالي", _money(_po_total(p)) + " ريال"]]
+        fields = [["Vendor", erp.vendors[p["vendor"]]["name_en"]], ["Cost centre", p["cost_centre"]],
+                  ["Date", p["issued"]], ["Total", _money(_po_total(p)) + " SAR"]]
         recv = {x["item"]: x["qty"] for x in (r["lines"] if r else [])}
         for ln in p["lines"]:
-            fields.append(["بند", f'{ln["item"]} × {ln["qty"]} بسعر {ln["unit_price"]:,.0f} (مستلم {recv.get(ln["item"], 0)})'])
-        return {**blank, "id": record_id, "kind": "أمر شراء", "fields": fields}
+            fields.append(["Line", f'{ln["item"]} × {ln["qty"]} at {ln["unit_price"]:,.0f} (received {recv.get(ln["item"], 0)})'])
+        return {**blank, "id": record_id, "kind": "Purchase order", "fields": fields}
     if record_id in erp.tasks:
         t = erp.tasks[record_id]
-        return {**blank, "id": record_id, "kind": "مهمة", "done": t["state"] == "done",
-                "fields": [["المهمة", t["title"]], ["المسؤول", _name(erp, t["owner"])], ["الاستحقاق", t["due"]],
-                           ["الحالة", "منجزة" if t["state"] == "done" else "مفتوحة"]],
+        return {**blank, "id": record_id, "kind": "Task", "done": t["state"] == "done",
+                "fields": [["Task", t["title"]], ["Owner", _name(erp, t["owner"])], ["Due", t["due"]],
+                           ["Status", "Done" if t["state"] == "done" else "Open"]],
                 "can_complete": t["state"] == "open" and viewer == t["owner"]}
     return None

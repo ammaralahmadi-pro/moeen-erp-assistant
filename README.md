@@ -102,16 +102,16 @@ Forms take the same road after the model step: `POST /erp/{module}/submit` valid
 
 One request, followed through every step. The values below are the real output of the code for this message.
 
-**1. The employee writes** (signed in as عمر الزهراني, E1007, IT):
+**1. The employee writes** (signed in as Omar Al-Zahrani, E1007, IT):
 
-> أبي أطلب 5 لابتوبات بقيمة 24 ألف على CC-IT، وعندي 3 عروض أسعار
+> I need 5 laptops for about 24,000 SAR on CC-IT, I have 3 quotes
 
 **2. Safety checks, no model call.** No personal data to mask (an IBAN or national ID would be replaced before anything else sees the text), and no instruction aimed at the assistant, so the message goes on.
 
 **3. One model call: route and extract** (`extract.py`, prompt `extract.v3`). The reply must validate against the Pydantic schema, or it is repaired (at most twice) or sent to a person:
 
 ```json
-{"module": "purchase_request", "item": "لابتوبات", "quantity": 5,
+{"module": "purchase_request", "item": "laptops", "quantity": 5,
  "estimated_total": 24000.0, "cost_centre": "CC-IT", "vendor": null, "quotes": 3}
 ```
 
@@ -134,7 +134,9 @@ One request, followed through every step. The values below are the real output o
 
 **7. The reply is written from the decision**, and the citation is checked against the handbook before it is sent:
 
-> تم الرفع (PR-1001): مبلغ 24,000 ريال يعتمده المدير المالي [H01.1].
+> Submitted (PR-1001): 24,000 SAR is approved by the finance manager [H01.1].
+
+The same request written in Arabic takes the same path and gets the same reply in Arabic.
 
 Change one number and code changes the outcome: **900,000 SAR** is returned with `H01.3` (only 45,000 available, a shortfall of 855,000), and **8,000 SAR** goes to the line manager. Try both in the [live demo](https://ammaralahmadi-pro.github.io/moeen-erp-assistant/).
 
@@ -146,14 +148,14 @@ Change one number and code changes the outcome: **900,000 SAR** is returned with
 - **Privacy & Prompt Injection Defense:** Masks PII (national ID, IBAN, phone) before model calls and logging, flags prompt injections in invoices/correspondence, and routes slow/failing services (`MOEEN_SLOW_SERVICES`) or risky items to `/queue`.
 
 ## ERP Modules Covered (8)
-1. Purchase Requests (طلبات الشراء)
-2. Invoices (الفواتير)
-3. HR Leave (الموارد البشرية / الإجازات)
-4. Expense Claims (مطالبات المصروفات)
-5. IT Support (الدعم الفني)
-6. Meetings (الاجتماعات)
-7. Tasks (المهام)
-8. Incoming / Outgoing Correspondence (الصادر والوارد)
+1. Purchase Requests
+2. Invoices
+3. HR Leave
+4. Expense Claims
+5. IT Support
+6. Meetings
+7. Tasks
+8. Incoming / Outgoing Correspondence
 
 ## Screenshots
 
@@ -258,7 +260,7 @@ All screenshots come from the running app (synthetic data, scripted stand-in mod
 One sentence added to the extraction prompt (`extract.v3`: `has_receipt` is true unless the message says the receipt is missing) fixed `MC-29`, `MC-30` and `MC-33`, and no other case changed. The numbers come from `runs.jsonl`. Sixty-five cases is small: one case moves a category by 6 to 12 points, and the free-tier model may change over time, so the single measured change is the evidence, not the absolute number.
 
 ## Known Limits & Open Cases
-- **`MC-41` ("متى أحتاج إيصال للمصروفات؟"):** Top BM25 score was `3.93`, just below the `4.0` abstention cutoff, causing a pre-LLM abstention despite section `H04.2` covering the rule. Lowering `MOEEN_ABSTAIN_BELOW` to `3.0` addresses this boundary case.
+- **`MC-41` ("متى أحتاج إيصال للمصروفات؟", *"when do I need a receipt for expenses?"*):** Top BM25 score was `3.93`, just below the `4.0` abstention cutoff, causing a pre-LLM abstention despite section `H04.2` covering the rule. Lowering `MOEEN_ABSTAIN_BELOW` to `3.0` addresses this boundary case.
 - **`MC-34` ("Who approves a purchase request of 30,000 SAR?"):** Retrieved with BM25 score `12.97`, but citation grounding (`supports` check) is hypothesized to flag `30,000` when it originates from the user prompt rather than the handbook chunk (`H01.1`) verbatim, routing to abstention pending raw output inspection.
 - **Novel Prompt Injections:** Pattern-based defenses catch known injection patterns and route suspicious inputs to `/queue`, while novel adversarial phrasing relies on secondary output/policy checks and human review.
 
@@ -329,30 +331,30 @@ moeen-erp-assistant/
 ```
 
 
-## الواجهة والسجل (UI, forms and approvals, in Arabic)
+## UI, Forms and Approvals
 
-شغّل `uv run uvicorn service:app` وافتح `http://127.0.0.1:8000/`. الثيم ألوان المشربية (#3E2D25 و#6F4B35 و#A27852 و#D0AF83) بخط IBM Plex Sans Arabic، مع خطوط النظام احتياطاً بدون إنترنت.
+Run `uv run uvicorn service:app` and open `http://127.0.0.1:8000/`. The theme uses mashrabiya wood colours (#3E2D25, #6F4B35, #A27852, #D0AF83) with the IBM Plex Sans Arabic font, falling back to system fonts when offline. The whole interface is in English; the assistant still understands Arabic and answers in the language of the message.
 
-| الصفحة | الرابط | ماذا فيها |
-|---|---|---|
-| الدخول | `/login` | دخول تجريبي باختيار موظف، بدون كلمة سر. رقم الموظف يُرسل من الجلسة لا من نص الرسالة |
-| نظام ERP | `/` | قائمة جانبية للوحدات الثمانية، ولوحة تحكم، ولكل وحدة نموذج وجداول بالبحث والفرز والتصفية ودرج تفاصيل. ومُعين في لوحة جانبية قابلة للإخفاء يعمل على نفس السجلات |
-| طابور الموظفين | `/queue-page` | الطلبات المنتظرة شخصاً، والنص مخفي منه البيانات الشخصية |
-| سجل الطلبات | `/logs-page` | سطر لكل طلب مع إحصاءات سريعة، **بدون نص الرسالة** |
-| عن مُعين | `/about` | ما يفعله وحدوده المعروفة |
+| Page | Path | What it shows |
+| :--- | :--- | :--- |
+| Sign in | `/login` | Demo sign-in by picking an employee, no password. The employee id comes from the session, never from the message text |
+| ERP | `/` | Sidebar with the eight modules, a dashboard, and for each module a form plus a table with search, sort, filters and a detail drawer. Moeen sits in a collapsible side panel and works on the same records |
+| Staff queue | `/queue-page` | Requests waiting for a person, with personal data masked |
+| Request log | `/logs-page` | One line per request with quick stats, **without the message text** |
+| About Moeen | `/about` | What it does and its known limits |
 
-- **السجل:** كل طلب ناجح يكتب سطراً (المعرّف، الوقت، الموظف، النوع، الحالة، الأعلام، الاقتباسات، طول النص، المدة). يظهر في `GET /logs`، ويُحفظ في ملف لو ضبطت `MOEEN_LOG_FILE`.
-- **النماذج:** `POST /erp/{module}/submit` تتحقق من الحقول بنفس نماذج Pydantic التي يستخدمها استخراج النموذج، ثم تمر على نفس الـ workflow ونفس `rules.py`. فالنموذج ما يقدر يتجاوز سقف اعتماد ولا رصيد إجازة ولا ميزانية، وتظهر له المادة المستند إليها (مثل H01.3).
-- **الاعتماد:** `approvals.py` يحدد المعتمد من القواعد (مدير مباشر، أو مدير مالي، أو الرئيس التنفيذي حسب المبلغ). فقط هو يعتمد أو يرفض (الرفض بسبب)، ومقدّم الطلب ما يعتمد طلبه. `POST /erp/record/{id}/review`.
-- **المهام:** `POST /erp/record/{id}/complete` والمسؤول فقط.
-- **قراءة:** `GET /erp` و`/erp/{module}` و`/erp/record/{id}` و`/erp/meta` و`/employees`. لا تُرجع IBAN ولا الدرجات. `/ask` لم يتغير.
-- **مسار مُعين والنموذج واحد:** ما ينشئه مُعين من رسالة يظهر في نفس الوحدة، ويقدر المعتمد يعتمده من الشاشة.
-- **للعرض:** في القائمة الجانبية قائمة "الدخول كموظف" لتبديل الموظف وتجربة الاعتماد (دخول تجريبي بدون كلمة سر).
-- **الاختبارات:** `tests/test_ui_logging.py` تغطي الصفحات والملفات الثابتة والدخول والسجل والطابور، والمجموع 186.
+- **Log:** every successful request writes one line (id, time, employee, kind, status, flags, citations, text length, duration). It is served at `GET /logs` and saved to a file when `MOEEN_LOG_FILE` is set.
+- **Forms:** `POST /erp/{module}/submit` validates fields with the same Pydantic models the extraction uses, then runs the same workflow and the same `rules.py`. A form cannot bypass an approval limit or a leave balance any more than a chat message can.
+- **Approvals:** `approvals.py` picks the approver from the rules (line manager, finance manager or chief executive, by amount). Only that person can approve or reject (a rejection needs a reason), and nobody approves their own request.
+- **Tasks:** `POST /erp/record/{id}/complete`, by the assignee only.
+- **Read endpoints:** `GET /erp`, `/erp/{module}`, `/erp/record/{id}`, `/erp/meta` and `/employees`. They never return IBANs or grades. `/ask` is unchanged.
+- **One path for chat and forms:** a record Moeen creates from a message shows up in the same module, and the approver can approve it from the screen.
+- **For demos:** the sidebar has an employee switcher to change employee and try the approval flow (demo sign-in, no password).
+- **Tests:** `tests/test_ui_logging.py` covers the pages, static files, sign-in, log and queue; 186 tests in total.
 
 ## Acknowledgements
 
-Built as the capstone project for the SDAIA Academy course AE-203, *Building AI Agent Systems*, under the supervision of أ. لطيفة بنت سعد العبدالمحسين. The company, employees, suppliers and handbook are synthetic.
+Built as the capstone project for the SDAIA Academy course AE-203, *Building AI Agent Systems*, under the supervision of Latifa bint Saad Al-Abdulmohsen. The company, employees, suppliers and handbook are synthetic.
 
 
 ## Use of AI Tools

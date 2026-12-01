@@ -93,7 +93,7 @@ def test_small_purchase_goes_to_the_line_manager(c):
 
 def test_a_mid_size_purchase_names_the_finance_manager(c):
     rid = make_purchase(c, 40000)  # within the IT budget: above 10,000 and up to 50,000 is the finance manager
-    assert c.get(f"/erp/record/{rid}").json()["approver"]["name"] == "نورة المطيري"
+    assert c.get(f"/erp/record/{rid}").json()["approver"]["name"] == "Nora Al-Mutairi"
 
 
 def test_rejection_needs_a_reason_and_is_kept(c):
@@ -144,7 +144,7 @@ def test_record_detail_shows_the_cited_rules(c):
     rid = make_purchase(c, 24000)
     d = c.get(f"/erp/record/{rid}?as=E1002").json()
     assert d["rules"][0]["rule"] == "H01.1" and d["can_review"] is True
-    assert c.get("/erp/record/PO-5001").json()["kind"] == "أمر شراء"
+    assert c.get("/erp/record/PO-5001").json()["kind"] == "Purchase order"
     assert c.get("/erp/record/ZZ-1").status_code == 404
 
 

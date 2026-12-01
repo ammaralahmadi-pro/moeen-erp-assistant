@@ -13,8 +13,8 @@ import rules as R
 NEEDS_REVIEW = {"purchase_request", "leave_request", "expense_claim", "invoice"}
 WAITING = {"submitted", "needs_exception", "on_hold"}
 CEO = "E1001"
-ROLE = {"line_manager": "المدير المباشر", "finance_manager": "المدير المالي",
-        "procurement_committee_and_ceo": "الرئيس التنفيذي (ولجنة المشتريات)"}
+ROLE = {"line_manager": "Line manager", "finance_manager": "Finance manager",
+        "procurement_committee_and_ceo": "Chief executive (and procurement committee)"}
 
 
 class ReviewError(Exception):
@@ -71,7 +71,7 @@ def review(erp: E.ERP, record_id: str, actor: str, action: str, note: str = "") 
     if who is None:
         raise ReviewError("this record does not wait for an approval", 409)
     if actor != who[0]:
-        raise ReviewError(f"only {erp.employees[who[0]]['name_ar']} ({ROLE[who[1]]}) can review this record", 403)
+        raise ReviewError(f"only {erp.employees[who[0]]['name_en']} ({ROLE[who[1]]}) can review this record", 403)
     if action == "reject" and len(note.strip()) < 3:
         raise ReviewError("a rejection needs a reason")
     rec["review"] = {"action": action, "by": actor, "note": note.strip()[:300], "on": E.TODAY.isoformat()}

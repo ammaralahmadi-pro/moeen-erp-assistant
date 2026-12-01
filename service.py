@@ -139,10 +139,10 @@ def make_app(settings: Settings | None = None) -> FastAPI:
         """What the forms need: today's date and the lists to choose from (no IBANs, no grades)."""
         svc = assistant.svc
         return {"today": svc.db["today"],
-                "employees": [{"id": e["id"], "name_ar": e["name_ar"]} for e in svc.employees.values()],
+                "employees": [{"id": e["id"], "name_ar": e["name_ar"], "name_en": e["name_en"]} for e in svc.employees.values()],
                 "cost_centres": list(svc.cost_centres), "pos": list(svc.pos),
-                "vendors": [{"id": v["id"], "name_ar": v["name_ar"]} for v in svc.vendors.values()],
-                "rooms": [{"id": r["id"], "name_ar": r["name_ar"], "capacity": r["capacity"]} for r in svc.rooms.values()]}
+                "vendors": [{"id": v["id"], "name_ar": v["name_ar"], "name_en": v["name_en"]} for v in svc.vendors.values()],
+                "rooms": [{"id": r["id"], "name_ar": r["name_ar"], "name_en": r["name_en"], "capacity": r["capacity"]} for r in svc.rooms.values()]}
 
     @app.get("/erp/record/{record_id}")
     def erp_record(record_id: str, as_: str | None = Query(default=None, alias="as")) -> dict:
@@ -181,7 +181,7 @@ def make_app(settings: Settings | None = None) -> FastAPI:
         known(req.employee_id)
         t0 = time.perf_counter()
         try:
-            out = assistant.submit({**req.fields, "module": MODULE_OF[module]}, req.employee_id)
+            out = assistant.submit({**req.fields, "module": MODULE_OF[module]}, req.employee_id, lang="en")
         except ValidationError as e:
             raise HTTPException(status_code=422, detail=[{"field": ".".join(str(x) for x in err["loc"][1:]) or "request",
                                                           "message": err["msg"]} for err in e.errors()])
@@ -191,7 +191,7 @@ def make_app(settings: Settings | None = None) -> FastAPI:
                 "flags": out["flags"], "via": "form", "ms": round((time.perf_counter() - t0) * 1000)})
         return {"answer": out["answer"], "status": dec.get("status"), "record_id": out["record_id"],
                 "citations": out["citations"], "flags": out["flags"],
-                "reasons": [{"rule": r["rule"], "text": r["ar"]} for r in dec.get("reasons", [])]}
+                "reasons": [{"rule": r["rule"], "text": r["en"]} for r in dec.get("reasons", [])]}
 
     @app.get("/erp/{module}")
     def erp_module(module: str, as_: str | None = Query(default=None, alias="as")) -> dict:
@@ -203,7 +203,7 @@ def make_app(settings: Settings | None = None) -> FastAPI:
     @app.get("/employees")
     def employees() -> dict:
         """Names for the demo sign-in list. Synthetic data; no grade, manager or leave balances."""
-        return {"items": [{"id": e["id"], "name_ar": e["name_ar"], "department": e["department"]}
+        return {"items": [{"id": e["id"], "name_ar": e["name_ar"], "name_en": e["name_en"], "department": e["department"]}
                           for e in assistant.svc.employees.values()]}
 
     @app.get("/logs")

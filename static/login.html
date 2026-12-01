@@ -1,20 +1,20 @@
 <!doctype html>
-<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>دخول مُعين</title>
+<html lang="en" dir="ltr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign in · Moeen</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600&display=swap" rel="stylesheet">
 <link rel="icon" href="./static/brand/moeen-icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="./static/style.css"></head>
 <body><main class="auth">
-<div class="auth-brand"><img src="./static/brand/moeen-mark.svg" alt="" width="88" height="88"><h1>مُعين</h1><p class="sub">المساعد الذكي لنظام ERP المؤسسي</p><p class="tagline">MOEEN · ENTERPRISE ASSISTANT</p></div>
+<div class="auth-brand"><img src="./static/brand/moeen-mark.svg" alt="" width="88" height="88"><h1>Moeen</h1><p class="sub">The AI assistant for your enterprise ERP</p><p class="tagline">MOEEN · ENTERPRISE ASSISTANT</p></div>
 <div class="card">
   <form id="f-in">
-    <label for="emp">اختر موظفاً</label><select id="emp"></select>
-    <div class="row"><button type="submit">دخول</button></div>
+    <label for="emp">Choose an employee</label><select id="emp"></select>
+    <div class="row"><button type="submit">Sign in</button></div>
   </form>
   <p id="err" class="notice" hidden></p>
 </div>
-<p class="notice">هذا دخول تجريبي للعرض: ما فيه كلمة سر ولا حسابات حقيقية. في نظام فعلي يأتي رقم الموظف من تسجيل الدخول الموحّد، ولا يُؤخذ من نص الرسالة أبداً.</p>
+<p class="notice">Demo sign-in: no password and no real accounts. In a real system the employee id comes from single sign-on, never from the text of a message.</p>
 </main>
 <script src="./static/app.js"></script>
 <script>
@@ -22,9 +22,9 @@ const $=id=>document.getElementById(id);
 let list=[];
 function fail(m){ const e=$("err"); e.textContent=m; e.hidden=false; }
 fetch("./employees").then(r=>r.json()).then(d=>{ list=d.items;
-  list.forEach(x=>{ const o=el("option",null,x.name_ar+" · "+deptAr(x.department)+" ("+x.id+")"); o.value=x.id; $("emp").append(o); });
-}).catch(()=>fail("تعذّر تحميل قائمة الموظفين."));
-$("f-in").onsubmit=e=>{ e.preventDefault(); const x=list.find(i=>i.id===$("emp").value); if(!x) return fail("اختر موظفاً.");
-  setSession({id:x.id,name_ar:x.name_ar,department:x.department}); location.href="./"; };
+  list.forEach(x=>{ const o=el("option",null,x.name_en+" · "+x.department+" ("+x.id+")"); o.value=x.id; $("emp").append(o); });
+}).catch(()=>fail("Could not load the employee list."));
+$("f-in").onsubmit=e=>{ e.preventDefault(); const x=list.find(i=>i.id===$("emp").value); if(!x) return fail("Choose an employee.");
+  setSession({id:x.id,name_ar:x.name_ar,name_en:x.name_en,department:x.department}); location.href="./"; };
 if(getSession()) location.replace("./");
 </script></body></html>

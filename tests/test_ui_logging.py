@@ -24,10 +24,10 @@ PAGES = ["/", "/login", "/queue-page", "/logs-page", "/about"]
 
 
 @pytest.mark.parametrize("path", PAGES)
-def test_every_page_is_served_rtl_arabic_with_the_font(monkeypatch, path):
+def test_every_page_is_served_in_english_with_the_font(monkeypatch, path):
     r = make(monkeypatch).get(path)
     assert r.status_code == 200 and "text/html" in r.headers["content-type"]
-    assert 'dir="rtl"' in r.text and "IBM+Plex+Sans+Arabic" in r.text and "/static/style.css" in r.text
+    assert 'lang="en" dir="ltr"' in r.text and "IBM+Plex+Sans+Arabic" in r.text and "/static/style.css" in r.text
 
 
 def test_static_assets_are_served(monkeypatch):
@@ -63,7 +63,7 @@ def test_ui_has_no_secret_and_only_local_scripts(monkeypatch):
 
 def test_employees_list_hides_grade_and_manager(monkeypatch):
     items = make(monkeypatch).get("/employees").json()["items"]
-    assert len(items) == 12 and all(set(i) == {"id", "name_ar", "department"} for i in items)
+    assert len(items) == 12 and all(set(i) == {"id", "name_ar", "name_en", "department"} for i in items)
 
 
 def test_there_is_no_sign_up(monkeypatch):
@@ -152,7 +152,7 @@ def test_what_moeen_creates_shows_up_in_its_module(monkeypatch):
     r = c.post("/ask", json={"text": "عندي مشكلة الطابعة لا تعمل", "employee_id": "E1007"}).json()
     assert r["record_id"].startswith("IT-")
     rows = c.get("/erp/it").json()["tables"][0]["rows"]
-    assert [x["id"] for x in rows] == [r["record_id"]] and rows[0]["employee"] == "عمر الزهراني"
+    assert [x["id"] for x in rows] == [r["record_id"]] and rows[0]["employee"] == "Omar Al-Zahrani"
     assert c.get("/erp").json()["modules"][4]["summary"][0][1] == 1
     c.post("/ask", json={"text": "سجل خطاب وارد من وزارة التجارة", "employee_id": "E1007"})
     assert c.get("/erp/letters").json()["tables"][0]["rows"]
