@@ -22,11 +22,17 @@
 [![Forks](https://img.shields.io/github/forks/ammaralahmadi-pro/moeen-erp-assistant?style=for-the-badge&logo=github)](https://github.com/ammaralahmadi-pro/moeen-erp-assistant/forks)
 ![Last commit](https://img.shields.io/github/last-commit/ammaralahmadi-pro/moeen-erp-assistant?style=for-the-badge)
 
-**[Live Demo](#live-demo)** · **[The Problem](#the-problem)** · **[Why It Matters](#why-this-matters)** · **[How It Works](#how-it-works)** · **[Screenshots](#screenshots)** · **[Results](#results-from-two-measured-runs-65-case-golden-set)** · **[Known Limits](#known-limits--open-cases)** · **[Next Steps](#next-steps)** · **[Run It](#run-it)**
+**[Live Demo](#live-demo)** · **[The Problem](#the-problem)** · **[Why It Matters](#why-this-matters)** · **[How It Works](#how-it-works)** · **[Worked Example](#worked-example-a-24000-sar-purchase-from-message-to-reply)** · **[Screenshots](#screenshots)** · **[Results](#results-from-two-measured-runs-65-case-golden-set)** · **[Known Limits](#known-limits--open-cases)** · **[Next Steps](#next-steps)** · **[Run It](#run-it)**
 
 </div>
 
 ---
+
+> **In short:** Moeen reads an employee's request in Arabic or English, turns it into a typed form with one model call, and lets code (`rules.py`) decide the outcome, citing the handbook rule.
+>
+> It covers 8 ERP modules, answers policy questions only when the handbook supports the answer, and masks personal data and blocks hidden instructions.
+>
+> Measured on 65 cases with Gemini: **96.9% pass rate, about $0.26 per 1,000 requests**, 186 offline tests, and a [live demo](https://ammaralahmadi-pro.github.io/moeen-erp-assistant/) anyone can try.
 
 - **Learner:** Ammar Lafi Mubarak Al-Ahmadi (عمار بن لافي الأحمدي)
 - **Program:** SDAIA Academy — AE-203 Building AI Agent Systems
@@ -91,6 +97,46 @@ flowchart LR
 
 Forms take the same road after the model step: `POST /erp/{module}/submit` validates with the **same Pydantic models**, then runs the **same workflow and `rules.py`**, so a form cannot skip an approval limit.
 
+
+## Worked Example: a 24,000 SAR Purchase, from Message to Reply
+
+One request, followed through every step. The values below are the real output of the code for this message.
+
+**1. The employee writes** (signed in as عمر الزهراني, E1007, IT):
+
+> أبي أطلب 5 لابتوبات بقيمة 24 ألف على CC-IT، وعندي 3 عروض أسعار
+
+**2. Safety checks, no model call.** No personal data to mask (an IBAN or national ID would be replaced before anything else sees the text), and no instruction aimed at the assistant, so the message goes on.
+
+**3. One model call: route and extract** (`extract.py`, prompt `extract.v3`). The reply must validate against the Pydantic schema, or it is repaired (at most twice) or sent to a person:
+
+```json
+{"module": "purchase_request", "item": "لابتوبات", "quantity": 5,
+ "estimated_total": 24000.0, "cost_centre": "CC-IT", "vendor": null, "quotes": 3}
+```
+
+**4. The fixed purchase workflow calls the ERP tools** (`tools.py`), each with validated arguments and a deadline:
+
+| Tool | Result |
+| :--- | :--- |
+| `get_employee(E1007)` | IT department, line manager E1003 |
+| `get_budget(CC-IT)` | budget 400,000, spent 310,000, committed 45,000, **available 45,000** |
+
+**5. Code decides, not the model** (`rules.py`). `approval_level(24000)` returns the finance manager and 2 quotations needed (handbook `H01.1`: above 10,000 and up to 50,000 SAR). 3 quotations are attached, and 24,000 fits in the 45,000 available, so the request is accepted:
+
+```json
+{"status": "submitted", "rules": ["H01.1"],
+ "facts": {"amount": 24000.0, "approver": "finance_manager", "quotes_needed": 2,
+           "cost_centre": "CC-IT", "available": 45000}}
+```
+
+**6. The record is created** (`create_purchase_request`, id `PR-1001`) and lands in the finance manager's approval inbox. Only that person can approve or reject it (`approvals.py`).
+
+**7. The reply is written from the decision**, and the citation is checked against the handbook before it is sent:
+
+> تم الرفع (PR-1001): مبلغ 24,000 ريال يعتمده المدير المالي [H01.1].
+
+Change one number and code changes the outcome: **900,000 SAR** is returned with `H01.3` (only 45,000 available, a shortfall of 855,000), and **8,000 SAR** goes to the line manager. Try both in the [live demo](https://ammaralahmadi-pro.github.io/moeen-erp-assistant/).
 
 ## Architecture & Key Design Choices
 - **Fixed Workflow (Not a Tool Loop):** Each module follows a deterministic execution pipeline rather than an open-ended agent tool loop, keeping execution predictable, observable, and bounded.
@@ -194,6 +240,20 @@ All screenshots come from the running app (synthetic data, scripted stand-in mod
 <p align="center">
   <img src="images/13_results_pass_rate.png" alt="Pass rate by category" width="85%">
 </p>
+
+*Same model and the same 65 cases. The one prompt change lifts Decision from 89.7% to 100% and leaves every other category where it was.*
+
+<p align="center">
+  <img src="images/14_cases_fixed_by_change.png" alt="Every case in both runs" width="95%">
+</p>
+
+*Every case in both runs. Green marks the three cases the change fixed; nothing that passed in run 1 broke in run 2, and calls, tokens and cost stay flat.*
+
+<p align="center">
+  <img src="images/15_abstention_threshold.png" alt="Abstention threshold sweep" width="85%">
+</p>
+
+*How the abstention threshold was chosen ([docs/abstention.md](docs/abstention.md)). At 4.0 almost all unanswerable questions are declined while few answerable ones are lost; raising it further declines more good questions for a small gain.*
 
 One sentence added to the extraction prompt (`extract.v3`: `has_receipt` is true unless the message says the receipt is missing) fixed `MC-29`, `MC-30` and `MC-33`, and no other case changed. The numbers come from `runs.jsonl`. Sixty-five cases is small: one case moves a category by 6 to 12 points, and the free-tier model may change over time, so the single measured change is the evidence, not the absolute number.
 

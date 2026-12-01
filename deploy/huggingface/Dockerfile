@@ -11,6 +11,7 @@ RUN git clone --depth 1 https://github.com/ammaralahmadi-pro/moeen-erp-assistant
 RUN pip install --no-cache-dir -r requirements.txt
 # Real Gemini when the secret exists; if it fails (quota, bad key) the scripted stand-in answers, so the page never breaks.
 ENV LLM_PROVIDER=gemini \
+    GEMINI_MODEL=gemini-3.1-flash-lite \
     LLM_FALLBACK=scripted \
     MOEEN_RATE_PER_MIN=20
 EXPOSE 7860
