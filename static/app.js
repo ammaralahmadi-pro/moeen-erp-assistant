@@ -5,7 +5,7 @@ function setSession(s){ try{ localStorage.setItem(SESSION_KEY, JSON.stringify(s)
 function clearSession(){ try{ localStorage.removeItem(SESSION_KEY); }catch(e){} }
 function el(t,c,x){ const e=document.createElement(t); if(c) e.className=c; if(x!=null) e.textContent=x; return e; }
 function tag(t,c){ return el("span","tag "+(c||""),t); }
-const PAGES=[["/","المحادثة"],["/queue-page","طابور الموظفين"],["/logs-page","سجل الطلبات"],["/about","عن مُعين"]];
+const PAGES=[["/","نظام ERP"],["/queue-page","طابور الموظفين"],["/logs-page","سجل الطلبات"],["/about","عن مُعين"]];
 function header(requireLogin){
   const s=getSession();
   if(requireLogin && !s){ location.replace("/login"); return null; }

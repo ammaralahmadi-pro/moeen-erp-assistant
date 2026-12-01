@@ -22,6 +22,7 @@ async function send(){
       add("مُعين","bot",d.answer,t); }
   }catch(e){ add("مُعين","bot","تعذّر الاتصال بالخدمة.",[tag("خطأ","bad")]); }
   $("send").disabled=false; $("st").textContent="";
+  if(window.onAssistantDone) window.onAssistantDone();
 }
 EX.forEach(x=>{ const b=el("button","ghost",x); b.onclick=()=>{ $("text").value=x; $("text").focus(); }; $("ex").append(b); });
 $("send").onclick=send;

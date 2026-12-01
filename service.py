@@ -15,12 +15,13 @@ import time
 import uuid
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 import erp as E
+import erp_views
 import llm
 from moeen import Moeen
 from schemas import EMPLOYEE
@@ -95,6 +96,19 @@ def make_app(settings: Settings | None = None) -> FastAPI:
     for path, name in (("/", "index.html"), ("/login", "login.html"), ("/queue-page", "queue.html"),
                        ("/logs-page", "logs.html"), ("/about", "about.html")):
         app.add_api_route(path, page(name), methods=["GET"], include_in_schema=False)
+
+    @app.get("/erp")
+    def erp_overview() -> dict:
+        """Dashboard numbers for the 8 modules (read-only)."""
+        return {"company": assistant.svc.db["company_ar"], "today": assistant.svc.db["today"],
+                "modules": erp_views.overview(assistant.svc)}
+
+    @app.get("/erp/{module}")
+    def erp_module(module: str) -> dict:
+        v = erp_views.view(assistant.svc, module)
+        if v is None:
+            raise HTTPException(status_code=404, detail="unknown module")
+        return {"key": module, "title": erp_views.TITLES[module], **v}
 
     @app.get("/employees")
     def employees() -> dict:
