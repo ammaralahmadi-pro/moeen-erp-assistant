@@ -1,6 +1,7 @@
 """The web page and the per-request log. Scripted stand-in: no network, no key."""
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -19,21 +20,71 @@ def make(monkeypatch, tmp_path=None):
     return TestClient(service.make_app(service.Settings(provider="scripted", model="scripted-stand-in")))
 
 
-def test_ui_page_is_served_and_rtl_arabic(monkeypatch):
-    r = make(monkeypatch).get("/")
+PAGES = ["/", "/login", "/queue-page", "/logs-page", "/about"]
+
+
+@pytest.mark.parametrize("path", PAGES)
+def test_every_page_is_served_rtl_arabic_with_the_font(monkeypatch, path):
+    r = make(monkeypatch).get(path)
     assert r.status_code == 200 and "text/html" in r.headers["content-type"]
-    assert 'dir="rtl"' in r.text and "/ask" in r.text and "/queue" in r.text and "/logs" in r.text
+    assert 'dir="rtl"' in r.text and "IBM+Plex+Sans+Arabic" in r.text and "/static/style.css" in r.text
 
 
-def test_ui_shows_every_field_the_api_returns(monkeypatch):
-    html = make(monkeypatch).get("/").text
+def test_static_assets_are_served(monkeypatch):
+    c = make(monkeypatch)
+    css = c.get("/static/style.css")
+    assert css.status_code == 200
+    for colour in ("#3E2D25", "#6F4B35", "#A27852", "#D0AF83"):
+        assert colour in css.text
+    assert "IBM Plex Sans Arabic" in css.text and "Tahoma" in css.text  # offline fallback
+    assert c.get("/static/app.js").status_code == 200 and c.get("/static/chat.js").status_code == 200
+
+
+def test_chat_page_shows_every_field_the_api_returns(monkeypatch):
+    js = make(monkeypatch).get("/static/chat.js").text
     for field in ("d.answer", "d.kind", "d.citations", "d.flags", "d.status", "d.abstained"):
-        assert field in html
+        assert field in js
+    assert "employee_id:S.id" in js  # the id comes from the session, not from the typed text
 
 
-def test_ui_has_no_secret_or_remote_script(monkeypatch):
-    html = make(monkeypatch).get("/").text.lower()
-    assert "api_key" not in html and "bearer" not in html and "<script src" not in html
+def test_other_pages_call_the_right_endpoints(monkeypatch):
+    c = make(monkeypatch)
+    assert "/queue" in c.get("/queue-page").text and "/logs?limit" in c.get("/logs-page").text
+    assert "/employees" in c.get("/login").text and "/register" in c.get("/login").text
+
+
+def test_ui_has_no_secret_and_only_local_scripts(monkeypatch):
+    c = make(monkeypatch)
+    for path in PAGES + ["/static/app.js", "/static/chat.js"]:
+        t = c.get(path).text.lower()
+        assert "api_key" not in t and "bearer" not in t
+        assert not re.search(r'<script[^>]+src="(?!/static/)', t)
+
+
+def test_employees_list_hides_grade_and_manager(monkeypatch):
+    items = make(monkeypatch).get("/employees").json()["items"]
+    assert len(items) == 12 and all(set(i) == {"id", "name_ar", "department"} for i in items)
+
+
+def test_register_creates_a_working_employee(monkeypatch):
+    c = make(monkeypatch)
+    r = c.post("/register", json={"name_ar": "سارة الدوسري", "department": "المبيعات"})
+    assert r.status_code == 200
+    me = r.json()
+    assert me["id"].startswith("E2") and me["name_ar"] == "سارة الدوسري"
+    assert me["id"] in [i["id"] for i in c.get("/employees").json()["items"]]
+    assert c.post("/ask", json={"text": "متى أحتاج إيصال للمصروفات؟", "employee_id": me["id"]}).status_code == 200
+
+
+@pytest.mark.parametrize("body", [{}, {"name_ar": "س"}, {"name_ar": "x" * 61}])
+def test_register_rejects_bad_input(monkeypatch, body):
+    assert make(monkeypatch).post("/register", json=body).status_code == 422
+
+
+def test_register_has_a_limit(monkeypatch):
+    c = make(monkeypatch)
+    codes = [c.post("/register", json={"name_ar": "موظف تجريبي"}).status_code for _ in range(60)]
+    assert 429 in codes
 
 
 def test_each_request_is_logged_without_the_message_text(monkeypatch):

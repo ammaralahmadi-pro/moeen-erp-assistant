@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>طابور الموظفين</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/style.css"></head>
+<body><main>
+<h1>طابور الموظفين</h1>
+<p class="sub">الطلبات اللي تنتظر شخصاً: تعليمات داخل الرسالة، أو خطأ من أداة، أو طلب غير مفهوم. النص هنا مخفي منه البيانات الشخصية.</p>
+<div class="stat"><div><b id="n">0</b>في الطابور</div></div>
+<div class="card"><div class="tablewrap"><table><thead><tr><th>السبب</th><th>الموظف</th><th>النص (بعد الإخفاء)</th></tr></thead><tbody id="b"></tbody></table></div>
+<p class="empty" id="e" hidden>الطابور فاضي.</p>
+<div class="row"><button class="ghost" id="r">تحديث</button></div></div>
+</main>
+<script src="/static/app.js"></script>
+<script>
+const $=id=>document.getElementById(id); header(true);
+async function load(){ try{ const d=await (await fetch("/queue")).json(); $("n").textContent=d.size; const b=$("b"); b.replaceChildren();
+  $("e").hidden=d.items.length>0;
+  d.items.slice().reverse().forEach(i=>{ const r=el("tr"); r.append(el("td",null,i.error||i.module||"-"),el("td","l",i.employee||""),el("td",null,i.text||"")); b.append(r); });
+ }catch(e){ $("e").hidden=false; $("e").textContent="تعذّر تحميل الطابور."; } }
+$("r").onclick=load; load();
+</script></body></html>

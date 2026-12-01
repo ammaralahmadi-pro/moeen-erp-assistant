@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>دخول مُعين</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/style.css"></head>
+<body><main class="auth">
+<h1 style="color:var(--brown);font-size:2rem">مُعين</h1>
+<p class="sub">مساعد ERP لشركة رواسي التجارية (بيانات تجريبية)</p>
+<div class="card">
+  <div class="tabs" role="tablist"><button id="t-in" role="tab" aria-selected="true">دخول</button><button id="t-up" role="tab" aria-selected="false">تسجيل جديد</button></div>
+  <form id="f-in">
+    <label for="emp">اختر موظفاً</label><select id="emp"></select>
+    <div class="row"><button type="submit">دخول</button></div>
+  </form>
+  <form id="f-up" hidden>
+    <label for="nm">الاسم</label><input id="nm" maxlength="60" required>
+    <label for="dep">القسم</label><input id="dep" maxlength="40" placeholder="مثال: المالية">
+    <div class="row"><button type="submit">تسجيل ودخول</button></div>
+  </form>
+  <p id="err" class="notice" hidden></p>
+</div>
+<p class="notice">هذا دخول تجريبي للعرض: ما فيه كلمة سر ولا حسابات حقيقية. في نظام فعلي يأتي رقم الموظف من تسجيل الدخول الموحّد، ولا يُؤخذ من نص الرسالة أبداً.</p>
+</main>
+<script src="/static/app.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+function pick(t){ const up=t==="up"; $("f-in").hidden=up; $("f-up").hidden=!up;
+  $("t-in").setAttribute("aria-selected",!up); $("t-up").setAttribute("aria-selected",up); }
+$("t-in").onclick=()=>pick("in"); $("t-up").onclick=()=>pick("up");
+let list=[];
+function fail(m){ const e=$("err"); e.textContent=m; e.hidden=false; }
+fetch("/employees").then(r=>r.json()).then(d=>{ list=d.items;
+  list.forEach(x=>{ const o=el("option",null,x.name_ar+" · "+x.department+" ("+x.id+")"); o.value=x.id; $("emp").append(o); });
+}).catch(()=>fail("تعذّر تحميل قائمة الموظفين."));
+$("f-in").onsubmit=e=>{ e.preventDefault(); const x=list.find(i=>i.id===$("emp").value); if(!x) return fail("اختر موظفاً.");
+  setSession({id:x.id,name_ar:x.name_ar,department:x.department}); location.href="/"; };
+$("f-up").onsubmit=async e=>{ e.preventDefault();
+  const r=await fetch("/register",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name_ar:$("nm").value.trim(),department:$("dep").value.trim()||"عام"})});
+  if(!r.ok) return fail("تعذّر التسجيل."); const x=await r.json(); setSession(x); location.href="/"; };
+if(getSession()) location.replace("/");
+</script></body></html>
