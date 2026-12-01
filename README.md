@@ -6,7 +6,7 @@ claims, IT support, meeting rooms, tasks, and incoming and outgoing letters. It 
 company handbook, with checked citations.
 
 Case: own case (ERP assistant), approved by (trainer's name) on (date). See [docs/PROPOSAL.md](docs/PROPOSAL.md).
-SDAIA Academy, AE-203 Building AI Agent Systems.
+SDAIA Academy, AE-203 Building AI Agent Systems. Author: عمار بن لافي الأحمدي (Ammar Lafi Al-Ahmadi).
 
 ## Run it
 
