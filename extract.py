@@ -40,7 +40,13 @@ def extract(text: str, received: str | None = None, repairs: int = 2,
     msgs = [{"role": "system", "content": system}, {"role": "user", "content": text}]
     err = ""
     for attempt in range(repairs + 1):
-        reply = llm.text(llm.complete(msgs, response_format=fmt, provider=provider))
+        try:
+            reply = llm.text(llm.complete(msgs, response_format=fmt, provider=provider))
+        except Exception as ex:  # noqa: BLE001 - some free models refuse a JSON Schema response format (400)
+            if getattr(ex, "status_code", None) != 400 or fmt is None:
+                raise
+            fmt = None  # the schema is in the instructions too: ask again without it, and validate as always
+            reply = llm.text(llm.complete(msgs, provider=provider))
         try:
             return parse(reply), attempt, ""
         except ValidationError as ex:

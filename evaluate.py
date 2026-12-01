@@ -75,7 +75,10 @@ def main() -> None:
     llm.LEDGER.reset()
     by_cat, failures = defaultdict(list), []
     for c in cases:
-        ok, detail = check_case(c, m)
+        try:
+            ok, detail = check_case(c, m)
+        except Exception as ex:  # noqa: BLE001 - one failing call is a failed case, not a failed run
+            ok, detail = False, f"error: {type(ex).__name__}: {str(ex)[:80]}"
         by_cat[c["category"]].append(ok)
         if not ok:
             failures.append((c["id"], c["category"], detail))
