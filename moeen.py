@@ -113,6 +113,36 @@ class Moeen:
                        answer=self.write(decision, record_id, lang))
         return self._done(out, masked)
 
+    FLOWS = {"purchase_request": "purchase", "invoice": "invoice", "leave": "leave", "expense": "expense",
+             "it_support": "support", "meeting": "meeting", "task": "task", "correspondence": "letter"}
+
+    def submit(self, payload: dict, employee_id: str, received: str | None = None, lang: str = "ar") -> dict:
+        """A form's way in. The payload is validated by the same Pydantic models the model's extraction uses and then
+        runs through the same workflow and the same rules.py, so a form cannot skip an approval limit or a balance.
+        Raises pydantic.ValidationError for a bad payload; tool failures are queued for a person, as for /ask."""
+        from pydantic import TypeAdapter
+        from schemas import Request
+        received = received or E.TODAY.isoformat()
+        req = TypeAdapter(Request).validate_python(payload)
+        flow = getattr(self, self.FLOWS[req.module])
+        box = Toolbox(self.svc, timeout=self.TOOL_TIMEOUT)
+        out = {"kind": req.module, "lang": lang, "citations": [], "flags": [], "decision": None, "record_id": None,
+               "tool_calls": box.calls}
+        try:
+            decision, record_id = flow(req, employee_id, date.fromisoformat(received), box)
+        except ToolFailed as f:
+            self.human_queue.append({"text": f"[form:{req.module}]", "employee": employee_id, "tool": f.name,
+                                     "error": str(f)})
+            out["flags"].append("tool_timeout" if f.result.get("timeout") else "tool_error")
+            out["answer"] = SERVICE_DOWN[lang].format(what=f.name)
+            return out
+        out.update(decision={"status": decision.status, "rules": decision.rules, "facts": decision.facts,
+                             "reasons": decision.reasons},
+                   citations=decision.rules, record_id=record_id, answer=self.write(decision, record_id, lang))
+        self.log.append({"input": f"[form:{req.module}]", "kind": req.module, "flags": [], "status": decision.status,
+                         "citations": decision.rules})
+        return out
+
     def _done(self, out: dict, masked: str) -> dict:
         out["answer"], blocked = self.check_output(out["answer"], out["lang"], out["kind"])
         if blocked:
@@ -158,7 +188,8 @@ class Moeen:
         if d.status in ("rejected",):
             return None
         rec = box.call(CREATE[module], {"record": {"employee": employee_id, "request": req.model_dump(mode="json"),
-                                                   "status": d.status, "rules": d.rules, **extra}})
+                                                   "status": d.status, "rules": d.rules,
+                                                   "reasons": d.reasons, "facts": d.facts, **extra}})
         if "error" in rec:
             raise ToolFailed(CREATE[module], rec)
         return rec["id"]

@@ -15,12 +15,14 @@ import time
 import uuid
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Query
+from pydantic import ValidationError
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 import erp as E
+import approvals
 import erp_views
 import llm
 from moeen import Moeen
@@ -50,6 +52,25 @@ class Ask(BaseModel):
     text: str = Field(min_length=1, max_length=2000)
     employee_id: str = Field(default="E1007", pattern=EMPLOYEE)
     received: str | None = Field(default=None, pattern=r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
+
+
+MODULE_OF = {"purchasing": "purchase_request", "invoices": "invoice", "leave": "leave", "expenses": "expense",
+             "it": "it_support", "rooms": "meeting", "tasks": "task", "letters": "correspondence"}
+
+
+class Submit(BaseModel):
+    employee_id: str = Field(pattern=EMPLOYEE)
+    fields: dict = Field(default_factory=dict)
+
+
+class ReviewReq(BaseModel):
+    employee_id: str = Field(pattern=EMPLOYEE)
+    action: str = Field(pattern="^(approve|reject)$")
+    note: str = Field(default="", max_length=300)
+
+
+class Actor(BaseModel):
+    employee_id: str = Field(pattern=EMPLOYEE)
 
 
 class Reply(BaseModel):
@@ -97,18 +118,87 @@ def make_app(settings: Settings | None = None) -> FastAPI:
                        ("/logs-page", "logs.html"), ("/about", "about.html")):
         app.add_api_route(path, page(name), methods=["GET"], include_in_schema=False)
 
+    def viewer(as_: str | None) -> str | None:
+        return as_ if as_ and as_ in assistant.svc.employees else None
+
+    def known(eid: str) -> str:
+        if eid not in assistant.svc.employees:
+            raise HTTPException(status_code=404, detail="unknown employee")
+        return eid
+
     @app.get("/erp")
-    def erp_overview() -> dict:
-        """Dashboard numbers for the 8 modules (read-only)."""
+    def erp_overview(as_: str | None = Query(default=None, alias="as")) -> dict:
+        """Dashboard numbers for the 8 modules, and how many records wait for this employee's approval."""
+        who = viewer(as_)
         return {"company": assistant.svc.db["company_ar"], "today": assistant.svc.db["today"],
-                "modules": erp_views.overview(assistant.svc)}
+                "modules": erp_views.overview(assistant.svc, who),
+                "inbox": len(erp_views.pending_for(assistant.svc, who)) if who else 0}
+
+    @app.get("/erp/meta")
+    def erp_meta() -> dict:
+        """What the forms need: today's date and the lists to choose from (no IBANs, no grades)."""
+        svc = assistant.svc
+        return {"today": svc.db["today"],
+                "employees": [{"id": e["id"], "name_ar": e["name_ar"]} for e in svc.employees.values()],
+                "cost_centres": list(svc.cost_centres), "pos": list(svc.pos),
+                "vendors": [{"id": v["id"], "name_ar": v["name_ar"]} for v in svc.vendors.values()],
+                "rooms": [{"id": r["id"], "name_ar": r["name_ar"], "capacity": r["capacity"]} for r in svc.rooms.values()]}
+
+    @app.get("/erp/record/{record_id}")
+    def erp_record(record_id: str, as_: str | None = Query(default=None, alias="as")) -> dict:
+        d = erp_views.detail(assistant.svc, record_id, viewer(as_))
+        if d is None:
+            raise HTTPException(status_code=404, detail="unknown record")
+        return d
+
+    @app.post("/erp/record/{record_id}/review")
+    def erp_review(record_id: str, req: ReviewReq) -> dict:
+        """Approve or reject. Only the approver the rules name can; the requester cannot approve their own."""
+        known(req.employee_id)
+        try:
+            approvals.review(assistant.svc, record_id, req.employee_id, req.action, req.note)
+        except approvals.ReviewError as e:
+            raise HTTPException(status_code=e.code, detail=str(e))
+        record({"id": uuid.uuid4().hex[:8], "ts": time.strftime("%Y-%m-%dT%H:%M:%S"), "employee": req.employee_id,
+                "kind": "review", "status": req.action, "abstained": False, "citations": [], "flags": [],
+                "via": "form", "ms": 0})
+        return erp_views.detail(assistant.svc, record_id, req.employee_id)
+
+    @app.post("/erp/record/{record_id}/complete")
+    def erp_complete(record_id: str, req: Actor) -> dict:
+        known(req.employee_id)
+        try:
+            approvals.complete_task(assistant.svc, record_id, req.employee_id)
+        except approvals.ReviewError as e:
+            raise HTTPException(status_code=e.code, detail=str(e))
+        return erp_views.detail(assistant.svc, record_id, req.employee_id)
+
+    @app.post("/erp/{module}/submit")
+    def erp_submit(module: str, req: Submit) -> dict:
+        """A form. Same models, same workflow and same rules.py as a message to the assistant."""
+        if module not in MODULE_OF:
+            raise HTTPException(status_code=404, detail="unknown module")
+        known(req.employee_id)
+        t0 = time.perf_counter()
+        try:
+            out = assistant.submit({**req.fields, "module": MODULE_OF[module]}, req.employee_id)
+        except ValidationError as e:
+            raise HTTPException(status_code=422, detail=[{"field": ".".join(str(x) for x in err["loc"][1:]) or "request",
+                                                          "message": err["msg"]} for err in e.errors()])
+        dec = out["decision"] or {}
+        record({"id": uuid.uuid4().hex[:8], "ts": time.strftime("%Y-%m-%dT%H:%M:%S"), "employee": req.employee_id,
+                "kind": out["kind"], "status": dec.get("status"), "abstained": False, "citations": out["citations"],
+                "flags": out["flags"], "via": "form", "ms": round((time.perf_counter() - t0) * 1000)})
+        return {"answer": out["answer"], "status": dec.get("status"), "record_id": out["record_id"],
+                "citations": out["citations"], "flags": out["flags"],
+                "reasons": [{"rule": r["rule"], "text": r["ar"]} for r in dec.get("reasons", [])]}
 
     @app.get("/erp/{module}")
-    def erp_module(module: str) -> dict:
-        v = erp_views.view(assistant.svc, module)
+    def erp_module(module: str, as_: str | None = Query(default=None, alias="as")) -> dict:
+        v = erp_views.view(assistant.svc, module, viewer(as_))
         if v is None:
             raise HTTPException(status_code=404, detail="unknown module")
-        return {"key": module, "title": erp_views.TITLES[module], **v}
+        return {"key": module, "title": erp_views.TITLES.get(module, "صندوق الاعتماد"), **v}
 
     @app.get("/employees")
     def employees() -> dict:
@@ -138,7 +228,7 @@ def make_app(settings: Settings | None = None) -> FastAPI:
         record({"id": rid, "ts": time.strftime("%Y-%m-%dT%H:%M:%S"), "employee": req.employee_id,
                 "kind": out["kind"], "status": (out["decision"] or {}).get("status"),
                 "abstained": out["abstained"], "citations": out["citations"], "flags": out["flags"],
-                "chars": len(req.text), "ms": round((time.perf_counter() - t0) * 1000)})
+                "chars": len(req.text), "via": "assistant", "ms": round((time.perf_counter() - t0) * 1000)})
         return Reply(answer=out["answer"], kind=out["kind"], citations=out["citations"], abstained=out["abstained"],
                      flags=out["flags"], disclosure=out["disclosure"],
                      status=(out["decision"] or {}).get("status"), record_id=out["record_id"])
