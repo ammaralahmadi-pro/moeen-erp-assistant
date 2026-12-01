@@ -188,7 +188,7 @@ def _pace(provider: str) -> None:
     _last_call[0] = time.monotonic()
 
 
-def complete(messages: list[dict], *, model: str | None = None, provider: str | None = None, tools: list | None = None,
+def _complete(messages: list[dict], *, model: str | None = None, provider: str | None = None, tools: list | None = None,
              response_format: dict | None = None, temperature: float = 0, max_tokens: int | None = None,
              timeout: float = 60, use_cache: bool | None = None, **extra):
     """One Chat Completions call through the configured provider. Returns an openai ChatCompletion.
@@ -242,6 +242,33 @@ def complete(messages: list[dict], *, model: str | None = None, provider: str | 
     CACHE.mkdir(exist_ok=True)
     path.write_text(resp.model_dump_json(), encoding="utf-8")
     return resp
+
+
+FALLBACK_USED = 0  # how many calls the scripted stand-in answered because the real provider failed (see /health)
+
+
+def complete(messages: list[dict], *, model: str | None = None, provider: str | None = None, tools: list | None = None,
+             response_format: dict | None = None, temperature: float = 0, max_tokens: int | None = None,
+             timeout: float = 60, use_cache: bool | None = None, **extra):
+    """`_complete`, plus an optional safety net for a public demo: with LLM_FALLBACK=scripted, a failed real-provider call
+    (rate limit, quota, outage, bad key) is answered by the scripted stand-in instead of an error. Off by default, so the
+    evaluation never mixes stand-in answers into a real-model score."""
+    global FALLBACK_USED
+    try:
+        return _complete(messages, model=model, provider=provider, tools=tools, response_format=response_format,
+                         temperature=temperature, max_tokens=max_tokens, timeout=timeout, use_cache=use_cache, **extra)
+    except Exception as e:
+        if (provider or PROVIDER) == "scripted" or os.environ.get("LLM_FALLBACK") != "scripted":
+            raise
+        from openai.types.chat import ChatCompletion
+        FALLBACK_USED += 1
+        print(f"   provider failed ({type(e).__name__}); answered by the scripted stand-in")
+        kw = {k: v for k, v in dict(tools=tools, response_format=response_format, max_tokens=max_tokens, **extra).items()
+              if v is not None}
+        t0 = time.perf_counter()
+        resp = ChatCompletion.model_validate(scripted_reply(messages, model="scripted-stand-in", **kw))
+        LEDGER.add(resp, time.perf_counter() - t0, False)
+        return resp
 
 
 def text(resp: Any) -> str:

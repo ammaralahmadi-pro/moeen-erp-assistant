@@ -153,6 +153,14 @@ One sentence added to the extraction prompt (`extract.v3`: `has_receipt` is true
 - A larger golden set and a second model, to measure how stable the numbers are.
 
 
+## Live Demo
+
+A hosted copy runs on a Hugging Face Space (Docker). Setup, once: create a Docker Space, paste [`deploy/huggingface/Dockerfile`](deploy/huggingface/Dockerfile), add the secret `GEMINI_API_KEY` under Settings. The key lives only in the Space secrets.
+
+- Real Gemini answers while the free quota lasts; if it fails, `LLM_FALLBACK=scripted` answers with the offline stand-in and `/health` shows `fallback_used`.
+- `/ask` is limited per visitor (`MOEEN_RATE_PER_MIN`).
+- The ERP data is in memory and shared by all visitors; it resets when the Space restarts or wakes from sleep.
+
 ## Run It
 
 ### In Google Colab (easiest)

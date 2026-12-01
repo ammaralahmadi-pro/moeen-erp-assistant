@@ -15,7 +15,7 @@ import time
 import uuid
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Request
 from pydantic import ValidationError
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
@@ -213,10 +213,27 @@ def make_app(settings: Settings | None = None) -> FastAPI:
 
     @app.get("/health")
     def health() -> dict:
-        return {"status": "ok", "provider": settings.provider, "model": settings.model}
+        return {"status": "ok", "provider": settings.provider, "model": settings.model,
+                "fallback_used": llm.FALLBACK_USED}
+
+    per_minute = int(os.getenv("MOEEN_RATE_PER_MIN", "0"))   # 0 = off
+    hits: dict[str, collections.deque] = {}
+
+    def limited(request: Request) -> None:
+        if per_minute <= 0:
+            return
+        who = (request.headers.get("x-forwarded-for") or (request.client.host if request.client else "?")).split(",")[0].strip()
+        q = hits.setdefault(who, collections.deque())
+        now = time.monotonic()
+        while q and now - q[0] > 60:
+            q.popleft()
+        if len(q) >= per_minute:
+            raise HTTPException(status_code=429, detail="كثرت الطلبات، حاول بعد دقيقة")
+        q.append(now)
 
     @app.post("/ask", response_model=Reply)
-    def ask(req: Ask) -> Reply:
+    def ask(req: Ask, request: Request) -> Reply:
+        limited(request)
         t0 = time.perf_counter()
         rid = uuid.uuid4().hex[:8]
         try:
