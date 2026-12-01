@@ -42,8 +42,8 @@ PAGES = [
      "title": ("Leave", "الإجازات"),
      "sections": [
          ("Annual leave entitlement", "استحقاق الإجازة السنوية",
-          "An employee earns 21 days of annual leave a year, and 30 days a year after five years of service.",
-          "يستحق الموظف 21 يومًا إجازة سنوية في السنة، و30 يومًا في السنة بعد إكمال خمس سنوات في الخدمة."),
+          "An employee earns 21 days of annual leave a year, and 30 days a year after five years of service. Leave is counted in working days, Sunday to Thursday.",
+          "يستحق الموظف 21 يومًا إجازة سنوية في السنة، و30 يومًا في السنة بعد إكمال خمس سنوات في الخدمة. وتُحسب الإجازة بأيام العمل من الأحد إلى الخميس."),
          ("Notice for annual leave", "مدة الإشعار للإجازة السنوية",
           "Annual leave is requested at least 7 days before it starts. A request with less notice needs the line manager's approval as an exception.",
           "تُطلب الإجازة السنوية قبل بدايتها بسبعة أيام على الأقل. ويحتاج الطلب الذي يقل إشعاره عن ذلك إلى موافقة المدير المباشر استثناءً."),

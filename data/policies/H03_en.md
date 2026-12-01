@@ -4,7 +4,7 @@ Status: in force. Language: English. Edition: 2026.
 
 ## H03.1 Annual leave entitlement
 
-An employee earns 21 days of annual leave a year, and 30 days a year after five years of service.
+An employee earns 21 days of annual leave a year, and 30 days a year after five years of service. Leave is counted in working days, Sunday to Thursday.
 
 ## H03.2 Notice for annual leave
 
