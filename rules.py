@@ -71,7 +71,7 @@ def purchase_decision(req: PurchaseRequest, budget: dict, vendor: dict | None) -
                   f"مبلغ {sar(req.estimated_total)} ريال يعتمده {ar}")
         if req.quotes < needed:
             d.because("H01.2", f"attach {needed} quotation{'s' if needed > 1 else ''} (you mentioned {req.quotes})",
-                      f"أرفق {needed} {'عروض أسعار' if needed > 2 else 'عرضي سعر' if needed == 2 else 'عرض سعر'} "
+                      f"أرفق {'3 عروض أسعار' if needed > 2 else 'عرضي سعر' if needed == 2 else 'عرض سعر واحد'} "
                       f"(ذكرت {req.quotes})")
     return d
 
@@ -203,7 +203,7 @@ def expense_decision(claim: ExpenseClaim, employee: dict, today: date) -> Decisi
     if d.status == "rejected":
         return d
     if claim.category in CAPS:
-        units = claim.nights or 1 if claim.category == "hotel" else 1
+        units = (claim.nights or 1) if claim.category == "hotel" else 1
         cap = CAPS[claim.category][band(employee["grade"])] * units
         approved = min(claim.amount, cap)
         d.facts.update(cap=cap, approved=approved)

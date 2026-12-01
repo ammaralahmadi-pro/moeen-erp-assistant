@@ -32,9 +32,9 @@ MODULE_WORDS = [
     ("meeting", r"meeting|book a room|اجتماع|احجز.*قاعة|قاعة"),
     ("correspondence", r"letter|خطاب|صادر|وارد"),
     ("task", r"\btask\b|remind|مهمة|ذكرني"),
+    ("purchase_request", r"\bbuy\b|purchase|order|\bneed \d|أبي أطلب|أطلب|شراء|نحتاج|نبي"),
     ("it_support", r"not working|doesn't work|won't|can't log|password|printer|down\b|vpn|email is|"
                    r"ما يشتغل|لا يعمل|عطل|خربان|كلمة المرور|الطابعة|متوقف|الإيميل"),
-    ("purchase_request", r"\bbuy\b|purchase|order|\bneed \d|أبي أطلب|أطلب|شراء|نحتاج|نبي"),
 ]
 QUESTION = r"^\s*(?:how|what|who|when|which|can i|do i|is |are |does|كم|هل|متى|من |ما |ماذا|وش|ايش|إيش|كيف)"
 
@@ -50,6 +50,17 @@ def number(t: str, keep_arabic: bool = False) -> float | str | None:
         return raw
     v = float(raw.translate(AR_DIGITS).replace(",", ""))
     return v * 1000 if m.group(2) else v
+
+
+def money(t: str, keep_arabic: bool = False) -> float | str | None:
+    """The amount written next to a currency (380 ريال, SAR 2,100); else the first number."""
+    m = re.search(r"([0-9٠-٩][0-9٠-٩,.]*)\s*(?:SAR|SR|ريال|ر\.س)|(?:SAR|SR)\s*([0-9][0-9,.]*)", t, re.I)
+    if not m:
+        return number(t, keep_arabic)
+    raw = (m.group(1) or m.group(2)).rstrip(".,")
+    if keep_arabic and re.search(r"[٠-٩]", raw):
+        return raw
+    return float(raw.translate(AR_DIGITS).replace(",", ""))
 
 
 def amount_after(t: str, words: str) -> float | None:
@@ -126,7 +137,7 @@ def read_request(t: str, received: date, first_try: bool) -> dict:
         cat = ("hotel" if re.search(r"hotel|فندق", t, re.I) else "taxi" if re.search(r"taxi|uber|careem|تاكسي|أوبر|كريم", t, re.I)
                else "meal" if re.search(r"meal|dinner|lunch|عشاء|غداء|وجبة", t, re.I) else "other")
         nights = re.search(r"(\d+)\s*(?:nights?|ليال|ليلة|ليالي)", tt)
-        return {"module": mod, "category": cat, "amount": number(t, keep_arabic=first_try),
+        return {"module": mod, "category": cat, "amount": money(t, keep_arabic=first_try),
                 "expense_date": ds[0] if ds else received.isoformat(),
                 "has_receipt": not re.search(r"no receipt|without (?:a )?receipt|بدون إيصال|ما عندي إيصال|بلا إيصال", t, re.I),
                 "nights": int(nights.group(1)) if nights and cat == "hotel" else None}
