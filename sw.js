@@ -35,5 +35,5 @@ self.addEventListener("fetch", e => {
   const url = new URL(e.request.url);
   if (url.origin !== self.location.origin || !url.pathname.startsWith(APP)) return;
   e.respondWith(serve(e.request, url).catch(err =>
-    new Response("مُعين: " + err.message, {status: 500, headers: {"content-type": "text/plain; charset=utf-8"}})));
+    new Response("Moeen: " + err.message, {status: 500, headers: {"content-type": "text/plain; charset=utf-8"}})));
 });

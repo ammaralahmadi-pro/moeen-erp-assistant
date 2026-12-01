@@ -1,20 +1,20 @@
 <!doctype html>
-<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>مُعين · نظام ERP المؤسسي (ديمو)</title>
+<html lang="en" dir="ltr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moeen · Enterprise ERP (live demo)</title>
 <link rel="icon" href="./static/brand/moeen-icon.svg" type="image/svg+xml">
 <style>
 :root{--ink:#3E2D25;--wood:#6F4B35;--sand:#D0AF83;--cream:#FAF5EC}
 html,body{margin:0;height:100%;background:var(--cream);font-family:"IBM Plex Sans Arabic",system-ui,sans-serif}
 #app{position:fixed;inset:0;width:100%;height:100%;border:0;background:var(--cream)}
-#pill{position:fixed;bottom:16px;left:16px;z-index:9;background:var(--wood);color:#fff;padding:8px 14px;border-radius:999px;font-size:14px;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+#pill{position:fixed;bottom:16px;right:16px;z-index:9;background:var(--wood);color:#fff;padding:8px 14px;border-radius:999px;font-size:14px;box-shadow:0 4px 14px rgba(0,0,0,.2)}
 #pill.err{background:#a33}
 </style></head><body>
-<iframe id="app" title="مُعين"></iframe>
-<div id="pill" role="status">مُعين يجهّز…</div>
+<iframe id="app" title="Moeen"></iframe>
+<div id="pill" role="status">Moeen is starting…</div>
 <script>
 const pill=document.getElementById("pill");
 const say=(t,bad)=>{ pill.textContent=t; pill.className=bad?"err":""; pill.hidden=false; };
-function loadScript(src){ return new Promise((ok,bad)=>{ const s=document.createElement("script"); s.src=src; s.onload=ok; s.onerror=()=>bad(new Error("تعذّر تحميل "+src)); document.head.append(s); }); }
+function loadScript(src){ return new Promise((ok,bad)=>{ const s=document.createElement("script"); s.src=src; s.onload=ok; s.onerror=()=>bad(new Error("could not load "+src)); document.head.append(s); }); }
 async function boot(){
   await loadScript("./py/pyodide.js");
   const py=await loadPyodide({indexURL:new URL("./py/",location.href).href});
@@ -27,19 +27,19 @@ async function boot(){
   return py.pyimport("bridge").handle;
 }
 let ready=null;
-if(!("serviceWorker" in navigator)) say("متصفحك لا يدعم هذا الديمو. جرّب Chrome أو Edge أو Safari الحديث.",true);
+if(!("serviceWorker" in navigator)) say("Your browser cannot run this demo. Try a recent Chrome, Edge or Safari.",true);
 else {
   navigator.serviceWorker.addEventListener("message",async e=>{ const q=e.data&&e.data.moeen; if(!q) return; const port=e.ports[0];
     try{ const handle=await ready;
       const res=await handle(q.method,q.path,q.query,JSON.stringify(q.headers),q.body?new Uint8Array(q.body):null);
       const [status,headers,data]=res.toJs(); res.destroy(); const body=data.buffer.slice(data.byteOffset,data.byteOffset+data.byteLength);
       port.postMessage({status,headers:JSON.parse(headers),body},[body]); }
-    catch(err){ console.error(err); port.postMessage({status:500,headers:[["content-type","text/plain; charset=utf-8"]],body:new TextEncoder().encode("مُعين: "+err.message).buffer}); } });
+    catch(err){ console.error(err); port.postMessage({status:500,headers:[["content-type","text/plain; charset=utf-8"]],body:new TextEncoder().encode("Moeen: "+err.message).buffer}); } });
   navigator.serviceWorker.startMessages&&navigator.serviceWorker.startMessages();
   ready=boot();   // starts at once; the screens below appear without waiting for it
-  ready.then(()=>{ pill.hidden=true; }, e=>{ console.error(e); say("تعذّر تشغيل مُعين: "+e.message+" (حدّث الصفحة)",true); });
+  ready.then(()=>{ pill.hidden=true; }, e=>{ console.error(e); say("Moeen could not start: "+e.message+" (reload the page)",true); });
   (async()=>{ await navigator.serviceWorker.register("./sw.js",{scope:"./"}); await navigator.serviceWorker.ready;
     if(!navigator.serviceWorker.controller) await new Promise(r=>navigator.serviceWorker.addEventListener("controllerchange",r,{once:true}));
-    document.getElementById("app").src="./app/login"; })().catch(e=>say("تعذّر التشغيل: "+e.message,true));
+    document.getElementById("app").src="./app/login"; })().catch(e=>say("Could not start: "+e.message,true));
 }
 </script></body></html>
