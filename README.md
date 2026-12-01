@@ -1,16 +1,29 @@
+<div align="center">
+
 # Moeen (مُعين) — Bilingual ERP Assistant for Rawasi Trading Co.
 
 **An AI assistant that handles employee requests across eight ERP modules and answers company-policy questions with checked citations, while every approval, limit and balance is decided by code, not by the model.**
 
-[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/ammaralahmadi-pro/moeen-erp-assistant/blob/main/run_in_colab.ipynb)
-![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
-![FastAPI](https://img.shields.io/badge/FastAPI-service-009688?logo=fastapi&logoColor=white)
-![Pydantic](https://img.shields.io/badge/Pydantic-v2-E92063)
-![Tests](https://img.shields.io/badge/tests-179%20passing-2F6B4F)
-![Eval](https://img.shields.io/badge/eval%20pass%20rate-96.9%25%20(63%2F65)-3E2D25)
-![Cost](https://img.shields.io/badge/cost-~%240.26%20per%201%2C000%20requests-A27852)
+[![Open In Colab](https://img.shields.io/badge/Open_in_Colab-F9AB00?style=for-the-badge&logo=googlecolab&logoColor=white)](https://colab.research.google.com/github/ammaralahmadi-pro/moeen-erp-assistant/blob/main/run_in_colab.ipynb)
 
-[The Problem](#the-problem) · [Why It Matters](#why-this-matters) · [How It Works](#how-it-works) · [Screenshots](#screenshots) · [Results](#results-from-two-measured-runs-65-case-golden-set) · [Known Limits](#known-limits--open-cases) · [Next Steps](#next-steps) · [Run It](#run-it)
+![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)
+![Pydantic](https://img.shields.io/badge/Pydantic_v2-E92063?style=for-the-badge&logo=pydantic&logoColor=white)
+![Gemini](https://img.shields.io/badge/Gemini-4285F4?style=for-the-badge&logo=googlegemini&logoColor=white)
+![Jupyter](https://img.shields.io/badge/Jupyter-F37626?style=for-the-badge&logo=jupyter&logoColor=white)
+
+![Tests](https://img.shields.io/badge/Tests-183_passing-2F6B4F?style=for-the-badge)
+![Eval](https://img.shields.io/badge/Eval_pass_rate-96.9%25_(63%2F65)-3E2D25?style=for-the-badge)
+![Cost](https://img.shields.io/badge/Cost-~%240.26_per_1k_requests-A27852?style=for-the-badge)
+[![Stars](https://img.shields.io/github/stars/ammaralahmadi-pro/moeen-erp-assistant?style=for-the-badge&logo=github)](https://github.com/ammaralahmadi-pro/moeen-erp-assistant/stargazers)
+[![Forks](https://img.shields.io/github/forks/ammaralahmadi-pro/moeen-erp-assistant?style=for-the-badge&logo=github)](https://github.com/ammaralahmadi-pro/moeen-erp-assistant/forks)
+![Last commit](https://img.shields.io/github/last-commit/ammaralahmadi-pro/moeen-erp-assistant?style=for-the-badge)
+
+**[The Problem](#the-problem)** · **[Why It Matters](#why-this-matters)** · **[How It Works](#how-it-works)** · **[Screenshots](#screenshots)** · **[Results](#results-from-two-measured-runs-65-case-golden-set)** · **[Known Limits](#known-limits--open-cases)** · **[Next Steps](#next-steps)** · **[Run It](#run-it)**
+
+</div>
+
+---
 
 - **Learner:** Ammar Lafi Mubarak Al-Ahmadi (عمار بن لافي الأحمدي)
 - **Program:** SDAIA Academy — AE-203 Building AI Agent Systems
@@ -23,6 +36,15 @@ Moeen (**مُعين**) is a bilingual (Arabic and English) assistant built on a 
 
 Employees ask the same kinds of questions all day ("Can I buy this?", "Do I have leave left?", "Do I need a receipt?"), and the answers sit in a handbook and in people's heads. An LLM can read those requests, but it must never be the one deciding an approval.
 
+```mermaid
+flowchart LR
+    A["Employee asks<br/>buy · leave · expense · IT · room"] --> B{"Who decides?"}
+    B -- "Handbook + memory, applied by hand" --> C["Inconsistent approvals,<br/>slow answers, invented policy"]
+    B -- "With Moeen" --> D["Model extracts the request"]
+    D --> E["rules.py decides"]
+    E --> F["Reply cites the handbook section"]
+```
+
 | Problem | Who it hurts |
 | :--- | :--- |
 | Requests arrive as free text in two languages and need structure before anyone can act | Employees, approvers |
@@ -31,6 +53,15 @@ Employees ask the same kinds of questions all day ("Can I buy this?", "Do I have
 | Messages can carry hidden instructions or personal data (IBAN, national ID) | Security, privacy |
 
 ## Why This Matters
+
+```mermaid
+flowchart TD
+    M(("Moeen"))
+    M --> A["Employees<br/>one place to ask and file requests"]
+    M --> B["Approvers<br/>an inbox that shows only what they own"]
+    M --> C["Finance & HR<br/>limits and balances applied the same way every time"]
+    M --> D["Security & audit<br/>masked data, no message text in logs"]
+```
 
 - **Predictable and auditable.** The model only extracts and phrases. `rules.py` decides, and every reply cites the handbook section it came from (for example `H01.3`).
 - **Cheap.** About one model call per request (1.14 on average), roughly **$0.26 per 1,000 requests** at the course's example prices.
@@ -81,48 +112,70 @@ All screenshots come from the running app (synthetic data, scripted stand-in mod
 
 **Sign in** (demo only, no password). The employee id comes from the session, never from the message text.
 
-![Login](images/01_login.png)
+<p align="center">
+  <img src="images/01_login.png" alt="Login" width="85%">
+</p>
 
 **Dashboard.** A card for each of the eight modules, quick actions, and Moeen docked on the side.
 
-![Dashboard](images/02_dashboard.png)
+<p align="center">
+  <img src="images/02_dashboard.png" alt="Dashboard" width="85%">
+</p>
 
 **A form request runs through the rules.** 24,000 SAR is accepted and cites `H01.1` (the finance manager approves).
 
-![Purchase form](images/03_purchase_form_approved_path.png)
+<p align="center">
+  <img src="images/03_purchase_form_approved_path.png" alt="Purchase form" width="85%">
+</p>
 
 **A form cannot bypass the rules.** 900,000 SAR is returned with the budget shortfall and `H01.3`.
 
-![Over budget](images/04_over_budget_rejected_by_rules.png)
+<p align="center">
+  <img src="images/04_over_budget_rejected_by_rules.png" alt="Over budget" width="85%">
+</p>
 
 **Leave balance enforced** (`H03.1`: 86 working days asked, 2 left of 21).
 
-![Leave rule](images/07_leave_balance_rule.png)
+<p align="center">
+  <img src="images/07_leave_balance_rule.png" alt="Leave rule" width="85%">
+</p>
 
 **Record drawer.** The decision, the rules it rests on, and the approval trail.
 
-![Drawer](images/05_record_drawer_with_rule_citation.png)
+<p align="center">
+  <img src="images/05_record_drawer_with_rule_citation.png" alt="Drawer" width="85%">
+</p>
 
 **Approval inbox.** Only the approver the rules name can approve or reject; the requester cannot approve their own request.
 
-![Inbox](images/06_approval_inbox.png)
+<p align="center">
+  <img src="images/06_approval_inbox.png" alt="Inbox" width="85%">
+</p>
 
 **Tasks**, completed by their owner only.
 
-![Tasks](images/08_tasks.png)
+<p align="center">
+  <img src="images/08_tasks.png" alt="Tasks" width="85%">
+</p>
 
 **The assistant works on the same records.** A message with hidden instructions is queued and flagged without a model call; a normal request creates ticket `IT-6002`, which appears in the IT module.
 
-![Assistant](images/09_assistant_docked_creates_records.png)
+<p align="center">
+  <img src="images/09_assistant_docked_creates_records.png" alt="Assistant" width="85%">
+</p>
 
 **Human queue** (text masked) and **request log** (no message text).
 
-![Queue](images/10_human_queue_masked.png)
-![Log](images/11_request_log.png)
+<p align="center">
+  <img src="images/10_human_queue_masked.png" alt="Queue" width="85%">
+</p>
+<p align="center">
+  <img src="images/11_request_log.png" alt="Log" width="85%">
+</p>
 
 **Mobile.**
 
-<img src="images/12_mobile_dashboard.png" alt="Mobile dashboard" width="280">
+<p align="center"><img src="images/12_mobile_dashboard.png" alt="Mobile dashboard" width="280"></p>
 
 
 ## Results from Two Measured Runs (65-Case Golden Set)
@@ -135,7 +188,9 @@ All screenshots come from the running app (synthetic data, scripted stand-in mod
 | **Avg. LLM Calls / Request** | ~1.14 | **1.14** | Single extraction call + occasional repair |
 | **Est. Cost / 1,000 Requests** | ~$0.26 | **~$0.26** | Low-cost, high-determinism workflow |
 
-![Pass rate by category](images/13_results_pass_rate.png)
+<p align="center">
+  <img src="images/13_results_pass_rate.png" alt="Pass rate by category" width="85%">
+</p>
 
 One sentence added to the extraction prompt (`extract.v3`: `has_receipt` is true unless the message says the receipt is missing) fixed `MC-29`, `MC-30` and `MC-33`, and no other case changed. The numbers come from `runs.jsonl`. Sixty-five cases is small: one case moves a category by 6 to 12 points, and the free-tier model may change over time, so the single measured change is the evidence, not the absolute number.
 
@@ -171,7 +226,7 @@ Open [`run_in_colab.ipynb`](https://colab.research.google.com/github/ammaralahma
 git clone https://github.com/ammaralahmadi-pro/moeen-erp-assistant.git
 cd moeen-erp-assistant
 pip install -r requirements.txt        # or: uv sync
-pytest -q                              # 179 tests, offline, no key needed
+pytest -q                              # 183 tests, offline, no key needed
 uvicorn service:app                    # http://127.0.0.1:8000/  (sign in, then the ERP screen)
 ```
 The service runs on a scripted stand-in model by default, so the screens work with no key. For a real model set `LLM_PROVIDER=gemini` and `GEMINI_API_KEY` (see `.env.example`). To reproduce the measured runs: `python evaluate.py`.
@@ -190,7 +245,7 @@ moeen-erp-assistant/
 ├── data/                   synthetic ERP data, handbook, and the 65-case golden set
 ├── prompts/                versioned prompts (extract.v1 to v3, grounded.v1)
 ├── static/                 the web UI (sign-in, ERP screens, assistant panel)
-├── tests/                  179 offline tests
+├── tests/                  183 offline tests
 ├── schemas.py              Pydantic request models (one definition: prompt, validation, forms)
 ├── extract.py              the single model call and its repair loop
 ├── rules.py                every decision: approvals, balances, caps, matching
@@ -226,7 +281,7 @@ moeen-erp-assistant/
 - **قراءة:** `GET /erp` و`/erp/{module}` و`/erp/record/{id}` و`/erp/meta` و`/employees`. لا تُرجع IBAN ولا الدرجات. `/ask` لم يتغير.
 - **مسار مُعين والنموذج واحد:** ما ينشئه مُعين من رسالة يظهر في نفس الوحدة، ويقدر المعتمد يعتمده من الشاشة.
 - **للعرض:** في القائمة الجانبية قائمة "الدخول كموظف" لتبديل الموظف وتجربة الاعتماد (دخول تجريبي بدون كلمة سر).
-- **الاختبارات:** `tests/test_ui_logging.py` تغطي الصفحات والملفات الثابتة والدخول والسجل والطابور، والمجموع 179.
+- **الاختبارات:** `tests/test_ui_logging.py` تغطي الصفحات والملفات الثابتة والدخول والسجل والطابور، والمجموع 183.
 
 ## Acknowledgements
 
