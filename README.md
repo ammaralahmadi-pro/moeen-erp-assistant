@@ -47,3 +47,9 @@ Moeen (**مُعين**) is a bilingual (Arabic and English) AI assistant built on
 
 ## Use of AI Tools
 AI coding and engineering assistants were used during development, documentation drafting, and troubleshooting, while architecture design, deterministic rules, evaluation runs, and verification were reviewed and validated by the author.
+
+## الواجهة والسجل
+
+- **الواجهة:** شغّل `uv run uvicorn service:app` ثم افتح `http://127.0.0.1:8000/`. فيها مربع محادثة، ورقم الموظف، وأمثلة جاهزة، وتعرض لكل رد: النوع والحالة والامتناع والاقتباسات والأعلام. تحتها طابور الموظفين (مخفي منه البيانات الشخصية) وسجل الطلبات.
+- **السجل:** كل طلب ناجح يكتب سطراً واحداً (المعرّف، الوقت، الموظف، النوع، الحالة، الأعلام، الاقتباسات، طول النص، المدة بالمللي ثانية). **ما يُكتب نص الرسالة**. يُعرض في `GET /logs`، ويُحفظ في ملف لو ضبطت `MOEEN_LOG_FILE`.
+- **الاختبارات:** `tests/test_ui_logging.py` (11 اختبار) تغطي الصفحة والسجل والطابور، وبعدها صار المجموع 130.

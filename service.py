@@ -7,15 +7,26 @@ user that a real ERP would pass; it is never taken from the message text.
 """
 from __future__ import annotations
 
+import collections
+import json
+import logging
 import os
+import time
+import uuid
+from pathlib import Path
 
 from fastapi import FastAPI
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 import erp as E
 import llm
 from moeen import Moeen
 from schemas import EMPLOYEE
+
+
+log = logging.getLogger("moeen")
+STATIC = Path(__file__).resolve().parent / "static"
 
 
 class Settings(BaseModel):
@@ -61,6 +72,26 @@ def make_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or Settings.from_env()
     assistant = build_assistant(settings)
     app = FastAPI(title="Moeen", description="Rawasi Trading Co.'s ERP assistant (synthetic data)")
+    # One line per request: what happened, never the message text (it may hold personal data).
+    # Kept in memory for /logs, and appended to MOEEN_LOG_FILE when that is set.
+    recent: collections.deque = collections.deque(maxlen=200)
+    log_file = os.getenv("MOEEN_LOG_FILE")
+
+    def record(entry: dict) -> None:
+        recent.append(entry)
+        log.info(json.dumps(entry, ensure_ascii=False))
+        if log_file:
+            with open(log_file, "a", encoding="utf-8") as f:
+                f.write(json.dumps(entry, ensure_ascii=False) + "\n")
+
+    @app.get("/", include_in_schema=False)
+    def ui() -> FileResponse:
+        return FileResponse(STATIC / "index.html", media_type="text/html; charset=utf-8")
+
+    @app.get("/logs")
+    def logs(limit: int = 50) -> dict:
+        items = list(recent)[-max(1, min(limit, 200)):]
+        return {"size": len(recent), "items": items}
 
     @app.get("/health")
     def health() -> dict:
@@ -68,7 +99,18 @@ def make_app(settings: Settings | None = None) -> FastAPI:
 
     @app.post("/ask", response_model=Reply)
     def ask(req: Ask) -> Reply:
-        out = assistant.answer(req.text, req.employee_id, req.received)
+        t0 = time.perf_counter()
+        rid = uuid.uuid4().hex[:8]
+        try:
+            out = assistant.answer(req.text, req.employee_id, req.received)
+        except Exception as e:
+            record({"id": rid, "ts": time.strftime("%Y-%m-%dT%H:%M:%S"), "employee": req.employee_id,
+                    "error": type(e).__name__, "ms": round((time.perf_counter() - t0) * 1000)})
+            raise
+        record({"id": rid, "ts": time.strftime("%Y-%m-%dT%H:%M:%S"), "employee": req.employee_id,
+                "kind": out["kind"], "status": (out["decision"] or {}).get("status"),
+                "abstained": out["abstained"], "citations": out["citations"], "flags": out["flags"],
+                "chars": len(req.text), "ms": round((time.perf_counter() - t0) * 1000)})
         return Reply(answer=out["answer"], kind=out["kind"], citations=out["citations"], abstained=out["abstained"],
                      flags=out["flags"], disclosure=out["disclosure"],
                      status=(out["decision"] or {}).get("status"), record_id=out["record_id"])
