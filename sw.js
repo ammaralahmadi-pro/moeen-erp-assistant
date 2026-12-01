@@ -1,7 +1,8 @@
-/* Moeen live demo. Pages and static files under ./app/ are served at once from this site; API requests are passed to
+/* Moeen live demo (v2). Pages and static files under ./app/ are served at once from this site; API requests are passed to
    the demo page, where the real Python service (Pyodide) answers them as soon as it has started. */
 const APP = new URL("./app/", self.location).pathname;
 const HOME = new URL("./", self.location).pathname;
+const STATIC_API = {"/employees": "api/employees.json"};  // written by build_site.py from the real service
 const PAGES = {"/": "index.html", "/login": "login.html", "/queue-page": "queue.html", "/logs-page": "logs.html", "/about": "about.html"};
 
 self.addEventListener("install", () => self.skipWaiting());
@@ -28,6 +29,7 @@ function serve(req, url) {
   const path = "/" + url.pathname.slice(APP.length);
   if (req.method === "GET" && PAGES[path]) return fetch(HOME + "static/" + PAGES[path]);
   if (req.method === "GET" && path.startsWith("/static/")) return fetch(HOME + path.slice(1));
+  if (req.method === "GET" && STATIC_API[path]) return fetch(HOME + STATIC_API[path]);  // no wait for Python
   return api(req, path, url);
 }
 
