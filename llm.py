@@ -56,7 +56,7 @@ def _gemini_models() -> list[str]:
     """GEMINI_MODEL if set; otherwise the plain gemini-N-flash models this key may use, newest first (the newest can be
     unstable or have no free quota, so complete() walks down the list on a 429, a 5xx or a 404)."""
     if os.getenv("GEMINI_MODEL"):
-        return [os.environ["GEMINI_MODEL"]]
+        return [x.strip() for x in os.environ["GEMINI_MODEL"].split(",") if x.strip()]  # "a,b,c": a first, then b, c
     try:
         from openai import OpenAI
         ids = [m.id.removeprefix("models/") for m in OpenAI(base_url=PROVIDERS["gemini"]["base_url"],
