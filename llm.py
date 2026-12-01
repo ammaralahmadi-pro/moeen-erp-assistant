@@ -52,23 +52,25 @@ PROVIDERS = {
 }
 
 
-def _gemini_model() -> str:
-    """GEMINI_MODEL if set; otherwise ask Google which Flash models this key may use and take the newest stable one."""
+def _gemini_models() -> list[str]:
+    """GEMINI_MODEL if set; otherwise the plain gemini-N-flash models this key may use, newest first (the newest can be
+    unstable or have no free quota, so complete() walks down the list on a 429, a 5xx or a 404)."""
     if os.getenv("GEMINI_MODEL"):
-        return os.environ["GEMINI_MODEL"]
+        return [os.environ["GEMINI_MODEL"]]
     try:
         from openai import OpenAI
         ids = [m.id.removeprefix("models/") for m in OpenAI(base_url=PROVIDERS["gemini"]["base_url"],
                                                              api_key=os.environ["GEMINI_API_KEY"]).models.list()]
-        plain = [(tuple(int(x) for x in m.group(1).split(".")), i) for i in ids
-                 if (m := re.fullmatch(r"gemini-(\d+(?:\.\d+)?)-flash", i))]  # plain "gemini-N-flash", no variants
-        return max(plain)[1] if plain else "gemini-flash-latest"
-    except Exception:  # noqa: BLE001 - offline or no key: the alias below is Google's moving pointer to a current Flash
-        return "gemini-flash-latest"
+        plain = sorted(((tuple(int(x) for x in m.group(1).split(".")), i) for i in ids
+                        if (m := re.fullmatch(r"gemini-(\d+(?:\.\d+)?)-flash", i))), reverse=True)
+        return [i for _, i in plain[:4]] or ["gemini-flash-latest"]
+    except Exception:  # noqa: BLE001 - offline or no key: Google's moving alias for a current Flash
+        return ["gemini-flash-latest"]
 
 
 PROVIDER = os.getenv("LLM_PROVIDER") or ("openrouter" if os.getenv("OPENROUTER_API_KEY") else "scripted")
-MODEL = os.getenv("LLM_MODEL") or (_gemini_model() if PROVIDER == "gemini" else PROVIDERS[PROVIDER]["model"])
+_GEMINI = _gemini_models() if PROVIDER == "gemini" else []
+MODEL = os.getenv("LLM_MODEL") or (_GEMINI[0] if _GEMINI else PROVIDERS[PROVIDER]["model"])
 FALLBACKS = [m for m in os.getenv("LLM_FALLBACKS", "google/gemma-4-26b-a4b-it:free,nvidia/nemotron-3-ultra-550b-a55b:free").split(",") if m]
 USE_CACHE = os.getenv("LLM_CACHE", "1") == "1"
 QUICK = os.getenv("MOEEN_QUICK", "0") == "1"
@@ -199,7 +201,8 @@ def complete(messages: list[dict], *, model: str | None = None, provider: str | 
         LEDGER.add(resp, 0.0, True)
         return resp
     c = client(provider, timeout=timeout)
-    models = [model] + ([m for m in FALLBACKS if m != model] if provider == "openrouter" else [])
+    others = FALLBACKS if provider == "openrouter" else (_GEMINI if provider == "gemini" else [])
+    models = [model] + [m for m in others if m != model]
     rounds = int(os.environ.get("LLM_RETRY_ROUNDS", "1" if provider != "openrouter" else "4"))
     for rnd in range(rounds):  # free models are rate limited in bursts: after a full pass, wait and try them again
         resp = None
@@ -209,7 +212,7 @@ def complete(messages: list[dict], *, model: str | None = None, provider: str | 
                 break
             except (RateLimitError, APIStatusError) as e:
                 status = getattr(e, "status_code", 0)
-                if not (status == 429 or status >= 500):
+                if not (status == 429 or status >= 500 or (status == 404 and provider == "gemini")):
                     raise
                 last = i == len(models) - 1
                 if last and rnd == rounds - 1:
