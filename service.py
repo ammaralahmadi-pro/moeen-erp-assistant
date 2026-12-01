@@ -15,7 +15,7 @@ import time
 import uuid
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -49,11 +49,6 @@ class Ask(BaseModel):
     text: str = Field(min_length=1, max_length=2000)
     employee_id: str = Field(default="E1007", pattern=EMPLOYEE)
     received: str | None = Field(default=None, pattern=r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
-
-
-class Register(BaseModel):
-    name_ar: str = Field(min_length=2, max_length=60)
-    department: str = Field(default="عام", min_length=1, max_length=40)
 
 
 class Reply(BaseModel):
@@ -106,18 +101,6 @@ def make_app(settings: Settings | None = None) -> FastAPI:
         """Names for the demo sign-in list. Synthetic data; no grade, manager or leave balances."""
         return {"items": [{"id": e["id"], "name_ar": e["name_ar"], "department": e["department"]}
                           for e in assistant.svc.employees.values()]}
-
-    @app.post("/register")
-    def register(req: Register) -> dict:
-        """Demo sign-up: adds a low-grade employee to the in-memory ERP so /ask works for them. No password."""
-        emps = assistant.svc.employees
-        if len(emps) >= 60:
-            raise HTTPException(status_code=429, detail="demo registration limit reached")
-        new_id = f"E{2000 + len(emps)}"
-        emps[new_id] = {"id": new_id, "name_en": new_id, "name_ar": req.name_ar.strip(), "grade": 3,
-                        "department": req.department.strip(), "manager": "E1001", "joined": "2026-01-01",
-                        "annual_used_2026": 0, "emergency_used_2026": 0}
-        return {"id": new_id, "name_ar": req.name_ar.strip(), "department": req.department.strip()}
 
     @app.get("/logs")
     def logs(limit: int = 50) -> dict:

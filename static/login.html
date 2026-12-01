@@ -8,15 +8,9 @@
 <h1 style="color:var(--brown);font-size:2rem">مُعين</h1>
 <p class="sub">مساعد ERP لشركة رواسي التجارية (بيانات تجريبية)</p>
 <div class="card">
-  <div class="tabs" role="tablist"><button id="t-in" role="tab" aria-selected="true">دخول</button><button id="t-up" role="tab" aria-selected="false">تسجيل جديد</button></div>
   <form id="f-in">
     <label for="emp">اختر موظفاً</label><select id="emp"></select>
     <div class="row"><button type="submit">دخول</button></div>
-  </form>
-  <form id="f-up" hidden>
-    <label for="nm">الاسم</label><input id="nm" maxlength="60" required>
-    <label for="dep">القسم</label><input id="dep" maxlength="40" placeholder="مثال: المالية">
-    <div class="row"><button type="submit">تسجيل ودخول</button></div>
   </form>
   <p id="err" class="notice" hidden></p>
 </div>
@@ -25,9 +19,6 @@
 <script src="/static/app.js"></script>
 <script>
 const $=id=>document.getElementById(id);
-function pick(t){ const up=t==="up"; $("f-in").hidden=up; $("f-up").hidden=!up;
-  $("t-in").setAttribute("aria-selected",!up); $("t-up").setAttribute("aria-selected",up); }
-$("t-in").onclick=()=>pick("in"); $("t-up").onclick=()=>pick("up");
 let list=[];
 function fail(m){ const e=$("err"); e.textContent=m; e.hidden=false; }
 fetch("/employees").then(r=>r.json()).then(d=>{ list=d.items;
@@ -35,8 +26,5 @@ fetch("/employees").then(r=>r.json()).then(d=>{ list=d.items;
 }).catch(()=>fail("تعذّر تحميل قائمة الموظفين."));
 $("f-in").onsubmit=e=>{ e.preventDefault(); const x=list.find(i=>i.id===$("emp").value); if(!x) return fail("اختر موظفاً.");
   setSession({id:x.id,name_ar:x.name_ar,department:x.department}); location.href="/"; };
-$("f-up").onsubmit=async e=>{ e.preventDefault();
-  const r=await fetch("/register",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name_ar:$("nm").value.trim(),department:$("dep").value.trim()||"عام"})});
-  if(!r.ok) return fail("تعذّر التسجيل."); const x=await r.json(); setSession(x); location.href="/"; };
 if(getSession()) location.replace("/");
 </script></body></html>

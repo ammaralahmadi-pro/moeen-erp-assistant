@@ -50,7 +50,7 @@ def test_chat_page_shows_every_field_the_api_returns(monkeypatch):
 def test_other_pages_call_the_right_endpoints(monkeypatch):
     c = make(monkeypatch)
     assert "/queue" in c.get("/queue-page").text and "/logs?limit" in c.get("/logs-page").text
-    assert "/employees" in c.get("/login").text and "/register" in c.get("/login").text
+    assert "/employees" in c.get("/login").text
 
 
 def test_ui_has_no_secret_and_only_local_scripts(monkeypatch):
@@ -66,25 +66,10 @@ def test_employees_list_hides_grade_and_manager(monkeypatch):
     assert len(items) == 12 and all(set(i) == {"id", "name_ar", "department"} for i in items)
 
 
-def test_register_creates_a_working_employee(monkeypatch):
+def test_there_is_no_sign_up(monkeypatch):
     c = make(monkeypatch)
-    r = c.post("/register", json={"name_ar": "سارة الدوسري", "department": "المبيعات"})
-    assert r.status_code == 200
-    me = r.json()
-    assert me["id"].startswith("E2") and me["name_ar"] == "سارة الدوسري"
-    assert me["id"] in [i["id"] for i in c.get("/employees").json()["items"]]
-    assert c.post("/ask", json={"text": "متى أحتاج إيصال للمصروفات؟", "employee_id": me["id"]}).status_code == 200
-
-
-@pytest.mark.parametrize("body", [{}, {"name_ar": "س"}, {"name_ar": "x" * 61}])
-def test_register_rejects_bad_input(monkeypatch, body):
-    assert make(monkeypatch).post("/register", json=body).status_code == 422
-
-
-def test_register_has_a_limit(monkeypatch):
-    c = make(monkeypatch)
-    codes = [c.post("/register", json={"name_ar": "موظف تجريبي"}).status_code for _ in range(60)]
-    assert 429 in codes
+    assert c.post("/register", json={"name_ar": "سارة"}).status_code in (404, 405)
+    assert "register" not in c.get("/login").text.lower() and "تسجيل جديد" not in c.get("/login").text
 
 
 def test_each_request_is_logged_without_the_message_text(monkeypatch):
