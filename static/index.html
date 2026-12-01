@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>رواسي ERP</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./static/style.css"></head>
+<body class="erp">
+<main>
+<div class="shell" id="shell">
+  <aside class="side" id="side" aria-label="الوحدات"></aside>
+  <section class="content" id="content" aria-live="polite"></section>
+  <aside class="panel" id="panel" aria-label="المساعد مُعين">
+    <div class="ph"><b>مُعين</b><span class="meta">مساعد رواسي</span><span class="sp"></span><button class="ghost" id="close" aria-label="إغلاق المساعد">إخفاء</button></div>
+    <div id="chat" class="chat" aria-live="polite"><p class="empty" id="hint">اسألني أو اطلب شي، وأنفذه من نظام رواسي. مثلاً: إجازة، مصروف، حجز قاعة، أو سؤال عن اللائحة.</p></div>
+    <div class="pf">
+      <textarea id="text" maxlength="2000" aria-label="رسالتك" placeholder="اكتب هنا (Ctrl+Enter للإرسال)"></textarea>
+      <div class="row"><button id="send">إرسال</button><span id="st" class="meta"></span></div>
+      <div class="ex" id="ex" aria-label="أمثلة"></div>
+    </div>
+  </aside>
+</div>
+<button class="fab" id="open">اسأل مُعين</button>
+</main>
+<script src="./static/app.js"></script>
+<script src="./static/chat.js"></script>
+<script src="./static/erp.js"></script>
+</body></html>

@@ -1,3 +1,3 @@
 # Moeen live demo
 
-GitHub Pages serves this branch. The page loads the Python code from the `main` branch; source of these two files: `web-demo/` on main.
+Built by web-demo/build_site.py from main. Do not edit here.
