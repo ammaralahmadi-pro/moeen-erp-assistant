@@ -60,9 +60,9 @@ def _gemini_model() -> str:
         from openai import OpenAI
         ids = [m.id.removeprefix("models/") for m in OpenAI(base_url=PROVIDERS["gemini"]["base_url"],
                                                              api_key=os.environ["GEMINI_API_KEY"]).models.list()]
-        flash = sorted(i for i in ids if "flash" in i and not any(x in i for x in
-                       ("lite", "image", "tts", "live", "audio", "preview", "exp", "thinking", "latest")))
-        return flash[-1] if flash else "gemini-flash-latest"
+        plain = [(tuple(int(x) for x in m.group(1).split(".")), i) for i in ids
+                 if (m := re.fullmatch(r"gemini-(\d+(?:\.\d+)?)-flash", i))]  # plain "gemini-N-flash", no variants
+        return max(plain)[1] if plain else "gemini-flash-latest"
     except Exception:  # noqa: BLE001 - offline or no key: the alias below is Google's moving pointer to a current Flash
         return "gemini-flash-latest"
 
