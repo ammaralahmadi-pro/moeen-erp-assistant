@@ -44,6 +44,8 @@ CACHE = ROOT / "cache"  # replayed responses (git-ignored)
 PROVIDERS = {
     "openrouter": {"base_url": "https://openrouter.ai/api/v1", "key_env": "OPENROUTER_API_KEY",
                    "model": "google/gemma-4-31b-it:free"},
+    "gemini": {"base_url": "https://generativelanguage.googleapis.com/v1beta/openai/", "key_env": "GEMINI_API_KEY",
+               "model": os.getenv("GEMINI_MODEL", "gemini-2.5-flash")},  # Google AI Studio free key; check the model name there
     "local": {"base_url": os.getenv("LOCAL_BASE_URL", "http://127.0.0.1:8765/v1"), "key_env": "LOCAL_API_KEY",
               "model": os.getenv("LOCAL_MODEL", "moeen-stand-in")},
     "scripted": {"base_url": None, "key_env": None, "model": "scripted-stand-in"},
