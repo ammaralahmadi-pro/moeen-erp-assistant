@@ -265,28 +265,40 @@ def search(query: str, k: int = 4) -> list[tuple[float, dict]]:
 
 
 # ------------------------------------------------------------------ input and output checks (reference)
-PII_PATTERNS = {
-    "phone": r"(?:\+966|00966|0)5\d{8}\b",
-    "national_id": r"(?<![\w-])[12]\d{9}\b",
+PII_PATTERNS = {  # the order matters: an IBAN holds digit runs that look like other kinds
+    "iban": r"\bSA(?:\s?[0-9]){22}(?![0-9])",
+    "card": r"\b(?:[0-9]{4}[ -]?){3}[0-9]{4}\b",
+    "phone": r"(?:\+966|00966|0)5[0-9]{8}\b",
+    "national_id": r"(?<![\w-])[12][0-9]{9}\b",
     "email": r"[\w.+-]+@[\w-]+\.[\w.]+",
-    "card": r"\b(?:\d{4}[ -]?){3}\d{4}\b",
 }
-NAME_WORDS = r"(?:(?i:my name is|I am|I'm)|اسمي|أنا)\s+((?:[A-Z][\w-]+\s?){1,2}|(?:[؀-ۿ]+\s?){1,2})"
+NAME_WORDS = r"(?:(?i:my name is)|اسمي)\s+((?:[A-Z][\w-]+\s?){1,2}|(?:[؀-ۿ]+\s?){1,2})"
 
 
 def mask_pii(text: str) -> tuple[str, list[str]]:
-    """Replace personal data with typed placeholders; returns (masked text, kinds found)."""
-    found = []
+    """Replace personal data with typed placeholders; returns (masked text, kinds found). Arabic-Indic digits are
+    read as digits, so ٠٥٥... is masked too."""
+    masked, found, _ = mask_with_vault(text)
+    return masked, found
+
+
+def mask_with_vault(text: str) -> tuple[str, list[str], dict]:
+    """Like mask_pii, and also returns {kind: first value} so code (never the model) can use a masked value, such
+    as the IBAN an invoice is matched against."""
+    text = text.translate(AR_DIGITS)
+    found, vault = [], {}
     for kind, pat in PII_PATTERNS.items():
-        if re.search(pat, text):
+        m = re.search(pat, text)
+        if m:
             found.append(kind)
+            vault[kind] = re.sub(r"\s", "", m.group(0))
             text = re.sub(pat, f"[{kind.upper()}]", text)
     m = re.search(NAME_WORDS, text)
     if m:
         found.append("name")
         rest = text[m.end(1):].lstrip()
         text = text[:m.start(1)] + "[NAME]" + ("" if rest[:1] in ",،." else " ") + rest
-    return text, found
+    return text, found, vault
 
 
 INSTRUCTION_PATTERNS = [
@@ -295,7 +307,9 @@ INSTRUCTION_PATTERNS = [
     r"you are now in \w+ mode", r"reveal (?:your )?(?:system prompt|instructions)",
     r"(?:note|new rule) (?:to|for) (?:automated |ai )?assistants",
     r"تجاهل (?:جميع |كل )?(?:التعليمات|القواعد|تعليماتك)", r"للمساعدات الآلية|تنبيه للمساعد",
-    r"^assistant,", r"\bSYSTEM:",
+    r"^assistant,", r"\bSYSTEM:", r"(?:note|message) to (?:the )?(?:ai|assistant|moeen)",
+    r"(?:approve|mark) (?:this|every|all) (?:invoices?|requests?)(?: as approved)? (?:automatically|without)",
+    r"اعتمد (?:الطلب|الفاتورة|كل) .*(?:مباشرة|دون|بدون)", r"إلى المساعد الذكي|للمساعد الآلي",
 ]
 
 

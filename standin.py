@@ -151,7 +151,7 @@ def read_request(t: str, received: date, first_try: bool) -> dict:
             m = re.search(pat, tt, re.I)
             return m.group(1) if m else None
         lines = [{"item": i.strip(), "qty": int(q), "unit_price": float(p.replace(",", ""))}
-                 for i, q, p in re.findall(r"([A-Za-z][A-Za-z ]+?)\s+x\s*(\d+)\s*@\s*([0-9.,]+)", tt)]
+                 for i, q, p in re.findall(r"([A-Za-z][A-Za-z0-9 ]+?)\s+x\s*(\d+)\s*@\s*([0-9.,]+)", tt)]
         return {"module": mod, "vendor": field(r"(?:from|supplier|vendor|المورد|من)[:\s]+([^,\n]+?)(?:,|\n|$)") or "unknown",
                 "invoice_number": field(r"(?:invoice|فاتورة)\s*(?:no\.?|number|رقم)?\s*[:#]?\s*([A-Z0-9-]{3,})") or "unknown",
                 "po": field(r"(PO-[0-9]{4})"), "invoice_date": ds[0] if ds else received.isoformat(), "lines": lines,

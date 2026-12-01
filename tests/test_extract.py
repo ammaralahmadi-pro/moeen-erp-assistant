@@ -76,7 +76,8 @@ def test_feedback_names_field_rule_and_value():
 
 
 def test_prompt_has_an_owner_and_refuses_missing_values():
-    header, _ = prompts.load("extract")
+    header, _ = prompts.load("extract", 1)
     assert header["owner"] and header["version"] == "1"
+    assert prompts.load("extract")[0]["version"] == "2"  # the latest version is the one in use
     with pytest.raises(KeyError):
         prompts.render("extract", received=R)

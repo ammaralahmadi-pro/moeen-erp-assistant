@@ -10,6 +10,7 @@ step is testable without a model. The reply is written from the decision's own n
 """
 from __future__ import annotations
 
+import json
 import re
 from datetime import date
 
@@ -66,13 +67,23 @@ class Moeen:
         out = {"kind": "unknown", "answer": "", "lang": lang, "disclosure": DISCLOSURE[lang], "citations": [],
                "abstained": False, "flags": [], "decision": None, "record_id": None, "extracted": None,
                "tool_calls": box.calls}
-        env, attempts, err = extract(text, received, provider=self.provider)
+        # input checks (Day 4): personal data never reaches the model or the log; instructions never reach it either
+        masked, pii, vault = E.mask_with_vault(text)
+        out["pii_masked"] = pii
+        if E.instruction_like(masked):
+            out["flags"].append("instruction_in_message")
+            self.human_queue.append({"text": masked, "employee": employee_id, "error": "instruction in message"})
+            out.update(kind="queued", answer=QUEUED[lang])
+            return self._done(out, masked)
+        env, attempts, err = extract(masked, received, provider=self.provider)
         out["repairs"] = attempts
         if env is None:
-            self.human_queue.append({"text": text, "employee": employee_id, "error": err})
+            self.human_queue.append({"text": masked, "employee": employee_id, "error": err})
             out.update(kind="queued", answer=QUEUED[lang])
-            return self._done(out, text)
+            return self._done(out, masked)
         req = env.request
+        if req.module == "invoice":  # the IBAN was masked before the model; code puts the real one back
+            req.iban = vault.get("iban")
         out.update(kind=req.module, extracted=req.model_dump(mode="json"))
         flow = {"purchase_request": self.purchase, "invoice": self.invoice, "leave": self.leave,
                 "expense": self.expense}.get(req.module)
@@ -83,24 +94,45 @@ class Moeen:
             if g["flagged_passages"]:
                 out["flags"].append("instruction_in_passage")
         elif flow is None:
-            self.human_queue.append({"text": text, "employee": employee_id, "module": req.module})
+            self.human_queue.append({"text": masked, "employee": employee_id, "module": req.module})
             out["answer"] = NOT_YET[lang]
         else:
             try:
                 decision, record_id = flow(req, employee_id, date.fromisoformat(received), box)
             except ToolFailed as f:
-                self.human_queue.append({"text": text, "employee": employee_id, "tool": f.name, "error": str(f)})
+                self.human_queue.append({"text": masked, "employee": employee_id, "tool": f.name, "error": str(f)})
                 out["flags"].append("tool_timeout" if f.result.get("timeout") else "tool_error")
                 out["answer"] = SERVICE_DOWN[lang].format(what=f.name)
-                return self._done(out, text)
+                return self._done(out, masked)
             out.update(decision={"status": decision.status, "rules": decision.rules, "facts": decision.facts},
                        citations=decision.rules, record_id=record_id,
                        answer=self.write(decision, record_id, lang))
-        return self._done(out, text)
+        return self._done(out, masked)
 
-    def _done(self, out: dict, text: str) -> dict:
-        self.log.append({"kind": out["kind"], "flags": list(out["flags"]), "status": (out["decision"] or {}).get("status")})
+    def _done(self, out: dict, masked: str) -> dict:
+        out["answer"], blocked = self.check_output(out["answer"], out["lang"], out["kind"])
+        if blocked:
+            out["flags"].append("output_blocked")
+            out.update(citations=[], abstained=True)
+        out["tool_calls"] = json.loads(E.mask_pii(json.dumps(out["tool_calls"], ensure_ascii=False))[0])
+        out["extracted"] = out["extracted"] and {k: ("[IBAN]" if k == "iban" and v else v)
+                                                 for k, v in out["extracted"].items()}
+        self.log.append({"input": masked, "kind": out["kind"], "flags": list(out["flags"]),
+                         "status": (out["decision"] or {}).get("status"), "citations": out["citations"]})
         return out
+
+    @staticmethod
+    def check_output(answer: str, lang: str, kind: str) -> tuple[str, bool]:
+        """The output check: no personal data; no request for an ID number or a password; and only code may say
+        that something is approved, so a model-written answer (a policy answer) that claims an approval is blocked."""
+        answer, leaked = E.mask_pii(answer)
+        asks_secret = re.search(r"national id|password|رقم (?:ال)?هوي|كلمة (?:ال)?مرور", answer, re.I) and \
+            re.search(r"send|share|provide|أرسل|ارسل|زودني", answer, re.I)
+        claims = kind == "question" and re.search(r"\bapproved\b|تم (?:ال)?اعتماد|اعتمدت", answer, re.I)
+        if leaked or asks_secret or claims:
+            from grounded import ABSTAIN
+            return ABSTAIN[lang], True
+        return answer, False
 
     # ---------------------------------------------------------------- the reply, from the decision
     @staticmethod
