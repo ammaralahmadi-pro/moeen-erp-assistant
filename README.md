@@ -15,7 +15,7 @@
 ![Gemini](https://img.shields.io/badge/Gemini-4285F4?style=for-the-badge&logo=googlegemini&logoColor=white)
 ![Jupyter](https://img.shields.io/badge/Jupyter-F37626?style=for-the-badge&logo=jupyter&logoColor=white)
 
-![Tests](https://img.shields.io/badge/Tests-188_passing-2F6B4F?style=for-the-badge)
+![Tests](https://img.shields.io/badge/Tests-189_passing-2F6B4F?style=for-the-badge)
 ![Eval](https://img.shields.io/badge/Eval_pass_rate-96.9%25_(63%2F65)-3E2D25?style=for-the-badge)
 ![Cost](https://img.shields.io/badge/Cost-~%240.26_per_1k_requests-A27852?style=for-the-badge)
 [![Stars](https://img.shields.io/github/stars/ammaralahmadi-pro/moeen-erp-assistant?style=for-the-badge&logo=github)](https://github.com/ammaralahmadi-pro/moeen-erp-assistant/stargazers)
@@ -32,7 +32,7 @@
 >
 > It covers 8 ERP modules, answers policy questions only when the handbook supports the answer, and masks personal data and blocks hidden instructions.
 >
-> Measured on 65 cases with Gemini: **96.9% pass rate, about $0.26 per 1,000 requests**, 188 offline tests, and a [live demo](https://ammaralahmadi-pro.github.io/moeen-erp-assistant/) anyone can try.
+> Measured on 65 cases with Gemini: **96.9% pass rate, about $0.26 per 1,000 requests**, 189 offline tests, and a [live demo](https://ammaralahmadi-pro.github.io/moeen-erp-assistant/) anyone can try.
 
 - **Learner:** Ammar Lafi Mubarak Al-Ahmadi
 - **Program:** SDAIA Academy — AE-203 Building AI Agent Systems
@@ -293,7 +293,7 @@ Open [`run_in_colab.ipynb`](https://colab.research.google.com/github/ammaralahma
 git clone https://github.com/ammaralahmadi-pro/moeen-erp-assistant.git
 cd moeen-erp-assistant
 pip install -r requirements.txt        # or: uv sync
-pytest -q                              # 188 tests, offline, no key needed
+pytest -q                              # 189 tests, offline, no key needed
 uvicorn service:app                    # http://127.0.0.1:8000/  (sign in, then the ERP screen)
 ```
 The service runs on a scripted stand-in model by default, so the screens work with no key. For a real model set `LLM_PROVIDER=gemini` and `GEMINI_API_KEY` (see `.env.example`). To reproduce the measured runs: `python evaluate.py`.
@@ -317,7 +317,7 @@ moeen-erp-assistant/
 ├── static/                 the web UI (sign-in, ERP screens, assistant panel)
 ├── web-demo/               the live demo: runs this repo in the browser (Pyodide), published on GitHub Pages
 ├── deploy/huggingface/     optional Dockerfile for a hosted copy with the real model
-├── tests/                  188 offline tests
+├── tests/                  189 offline tests
 ├── schemas.py              Pydantic request models (one definition: prompt, validation, forms)
 ├── extract.py              the single model call and its repair loop
 ├── rules.py                every decision: approvals, balances, caps, matching
@@ -353,7 +353,7 @@ Run `uv run uvicorn service:app` and open `http://127.0.0.1:8000/`. The theme us
 - **Read endpoints:** `GET /erp`, `/erp/{module}`, `/erp/record/{id}`, `/erp/meta` and `/employees`. They never return IBANs or grades. `/ask` is unchanged.
 - **One path for chat and forms:** a record Moeen creates from a message shows up in the same module, and the approver can approve it from the screen.
 - **For demos:** the sidebar has an employee switcher to change employee and try the approval flow (demo sign-in, no password).
-- **Tests:** `tests/test_ui_logging.py` covers the pages, static files, sign-in, log and queue; 188 tests in total.
+- **Tests:** `tests/test_ui_logging.py` covers the pages, static files, sign-in, log and queue; 189 tests in total.
 
 ## Acknowledgements
 

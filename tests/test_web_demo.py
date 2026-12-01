@@ -46,3 +46,16 @@ def test_bridge_runs_the_real_app_without_threads():
     env = {**os.environ, "MOEEN_APP_DIR": str(ROOT)}
     r = subprocess.run([sys.executable, "-c", BRIDGE_RUN], cwd=ROOT, env=env, capture_output=True, text=True, timeout=120)
     assert r.returncode == 0 and r.stdout.strip().endswith("ok"), r.stderr[-2000:]
+
+
+def test_sign_in_list_is_served_without_waiting_for_python(tmp_path):
+    """The demo's service worker answers GET /employees from a static copy made from the real service at build time."""
+    import importlib.util
+
+    sw = (ROOT / "web-demo" / "sw.js").read_text(encoding="utf-8")
+    assert '"/employees": "api/employees.json"' in sw
+    spec = importlib.util.spec_from_file_location("build_site", ROOT / "web-demo" / "build_site.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    items = mod.employees()["items"]
+    assert len(items) >= 10 and all({"id", "name_en", "department"} <= set(x) for x in items)

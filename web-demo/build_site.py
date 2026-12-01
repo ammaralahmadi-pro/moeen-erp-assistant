@@ -48,7 +48,21 @@ def build(pyodide: Path, out: Path) -> None:
         for f in files:
             z.write(ROOT / f, f)
         z.write(HERE / "bridge.py", "bridge.py")
+    (out / "api").mkdir()   # read-only lists the sign-in page needs before Python has started in the browser
+    (out / "api" / "employees.json").write_text(json.dumps(employees(), ensure_ascii=False), encoding="utf-8")
     (out / ".nojekyll").touch()
+
+
+def employees() -> dict:
+    """GET /employees from the real service, so the static copy is exactly what the app would answer."""
+    sys.path.insert(0, str(ROOT))
+    from fastapi.testclient import TestClient
+
+    import service
+
+    r = TestClient(service.app).get("/employees")
+    r.raise_for_status()
+    return r.json()
 
 
 if __name__ == "__main__":
