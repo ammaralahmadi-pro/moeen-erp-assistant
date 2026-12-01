@@ -83,7 +83,10 @@ def main() -> None:
                                  f"model name (GEMINI_MODEL / LLM_MODEL). {str(ex)[:200]}") from ex
             if getattr(ex, "status_code", 0) in (429, 500, 502, 503, 504) or "Connection" in type(ex).__name__ \
                     or "Timeout" in type(ex).__name__:
-                infra.append((c["id"], c["category"], f"{type(ex).__name__}: {str(ex)[:60]}"))
+                infra.append((c["id"], c["category"], f"{type(ex).__name__}: {str(ex)[:300]}"))
+                if len(infra) == 5 and not any(by_cat.values()):  # nothing but provider errors so far: say why, stop
+                    raise SystemExit(f"stopping: the first 5 requests all failed at the provider. Model {settings.model}. "
+                                     f"Error: {infra[0][2]}") from ex
                 continue  # the provider failed, not the assistant: left out of the pass rate, and reported below
             ok, detail = False, f"error: {type(ex).__name__}: {str(ex)[:80]}"
         by_cat[c["category"]].append(ok)
