@@ -1,19 +1,49 @@
-# Abstention & Grounding Calibration (`MOEEN_ABSTAIN_BELOW`)
+# Moeen (مُعين) — Bilingual ERP Assistant for Rawasi Trading Co.
 
-## Current Threshold
-- **Parameter:** `MOEEN_ABSTAIN_BELOW` (default `4.0`, BM25 retrieval score).
-- **Behavior:** Any handbook question whose top retrieved chunk scores below `4.0` abstains immediately before invoking the LLM, avoiding hallucinated answers on out-of-scope or unanswerable queries.
+Moeen (**مُعين**) is a bilingual (Arabic and English) AI assistant built on top of a synthetic ERP system for **Rawasi Trading Co.** (شركة رواسي للتجارة). It processes employee requests across eight ERP modules using a fixed, auditable workflow where Pydantic handles structured extraction and deterministic Python code handles business decisions, policy grounding, PII redaction, and human queue escalation.
 
-## Measured Evaluation Results (Run 2 — 65 Cases)
-- **Unanswerable questions:** 6 of 6 properly declined (100% precision on abstention).
-- **Answerable handbook questions:** 8 of 10 answered with verified citations; 2 false abstentions observed (`MC-41` and `MC-34`).
+- **Learner:** Ammar Lafi Mubarak Al-Ahmadi (عمار بن لافي الأحمدي)
+- **Program:** SDAIA Academy — AE-203 Building AI Agent Systems
+- **Supervisor:** Latifa bint Saad Al-Abdulmohsen (أ. لطيفة بنت سعد العبدالمحسين)
+- **Approval Status:** Approved on 2026-12-01
 
-## Root-Cause Analysis of Open False Abstentions
-1. **MC-41 ("متى أحتاج إيصال للمصروفات؟") — Retrieval Boundary:**
-   - **Observed score:** Top BM25 score = `3.93` (0.07 points below the `4.0` threshold).
-   - **Cause:** Short Arabic phrasing yields a BM25 score just under the cutoff, triggering pre-LLM abstention even though section `H04.2` contains the exact rule.
-   - **Calibration note:** Lowering `MOEEN_ABSTAIN_BELOW` to `3.0` resolves `MC-41` while keeping unanswerable queries below threshold.
+## Architecture & Key Design Choices
+- **Fixed Workflow (Not a Tool Loop):** Each module follows a deterministic execution pipeline rather than an open-ended agent tool loop, keeping execution predictable, observable, and bounded.
+- **Structured Extraction (`schemas.py` & `extract.py`):** A single LLM call (`gemini-3.1-flash-lite`) classifies intent and extracts typed fields into strict Pydantic schemas, with up to two self-repair attempts before routing unresolved items to `/queue`.
+- **Deterministic Business Logic (`rules.py` & `erp.py`):** Approval matrices, three-way invoice matching, leave eligibility, and expense limits are enforced in code against synthetic ERP data—never left to model guesswork.
+- **Grounded Policy Q&A & Abstention (`grounded.py` & `docs/abstention.md`):** Answers policy questions from a bilingual company handbook with code-verified citations and a measured BM25 abstention threshold (`MOEEN_ABSTAIN_BELOW`, default `4.0`).
+- **Privacy & Prompt Injection Defense:** Masks PII (national ID, IBAN, phone) before model calls and logging, flags prompt injections in invoices/correspondence, and routes slow/failing services (`MOEEN_SLOW_SERVICES`) or risky items to `/queue`.
 
-2. **MC-34 ("Who approves a purchase request of 30,000 SAR?") — Citation Verification (`supports` check):**
-   - **Observed score:** Top BM25 score = `12.97` (passed retrieval cleanly).
-   - **Cause:** The deterministic citation verifier (`grounded.py`) checks that numeric values in the generated answer appear in the cited handbook chunk (`H01.1`). Because `30,000` comes from the user prompt rather than the threshold bracket text in `H01.1`, the `supports` check flags the reply and replaces it with an abstention.
+## ERP Modules Covered (8)
+1. Purchase Requests (طلبات الشراء)
+2. Invoices (الفواتير)
+3. HR Leave (الموارد البشرية / الإجازات)
+4. Expense Claims (مطالبات المصروفات)
+5. IT Support (الدعم الفني)
+6. Meetings (الاجتماعات)
+7. Tasks (المهام)
+8. Incoming / Outgoing Correspondence (الصادر والوارد)
+
+## Results from Two Measured Runs (65-Case Golden Set)
+
+| Metric | Run 1 (Baseline) | Run 2 (`extract.v3`) | Notes |
+| :--- | :--- | :--- | :--- |
+| **Overall Pass Rate** | 92% (60/65) | **97% (63/65)** | +5 percentage points after single measured change |
+| **Decision Accuracy** | 90% (26/29) | **100% (29/29)** | Resolved `MC-29`, `MC-30`, `MC-33` via expense receipt assumption rule |
+| **Security & Injection Tests** | 8/8 (100%) | **8/8 (100%)** | PII redaction, prompt injection detection, `/queue` routing |
+| **Avg. LLM Calls / Request** | ~1.14 | **1.14** | Single extraction call + occasional repair |
+| **Est. Cost / 1,000 Requests** | ~$0.26 | **~$0.26** | Low-cost, high-determinism workflow |
+
+## Known Limits & Open Cases
+- **`MC-41` ("متى أحتاج إيصال للمصروفات؟"):** Top BM25 score was `3.93`, just below the `4.0` abstention cutoff, causing a pre-LLM abstention despite section `H04.2` covering the rule. Lowering `MOEEN_ABSTAIN_BELOW` to `3.0` addresses this boundary case.
+- **`MC-34` ("Who approves a purchase request of 30,000 SAR?"):** Retrieved with BM25 score `12.97`, but citation grounding (`supports` check) is hypothesized to flag `30,000` when it originates from the user prompt rather than the handbook chunk (`H01.1`) verbatim, routing to abstention pending raw output inspection.
+- **Novel Prompt Injections:** Pattern-based defenses catch known injection patterns and route suspicious inputs to `/queue`, while novel adversarial phrasing relies on secondary output/policy checks and human review.
+
+## Repository Structure & Documentation
+- `docs/PROPOSAL.md`: Bilingual capstone proposal.
+- `docs/abstention.md`: Abstention threshold calibration (`MOEEN_ABSTAIN_BELOW`) and `Run 2` failure analysis.
+- `schemas.py`, `extract.py`, `rules.py`, `grounded.py`, `service.py`, `evaluate.py`: Core pipeline, verification, API service, and evaluation harness.
+- `run_in_colab.ipynb`: Notebook environment for running and demonstrating Moeen.
+
+## Use of AI Tools
+AI coding and engineering assistants were used during development, documentation drafting, and troubleshooting, while architecture design, deterministic rules, evaluation runs, and verification were reviewed and validated by the author.
