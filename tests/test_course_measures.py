@@ -21,3 +21,13 @@ def test_search_eval_backs_section_chunks_and_hybrid_search():
 def test_search_eval_report_names_the_metrics():
     text = search_eval.report(search_eval.run())
     assert "hit@1" in text and "MRR" in text and "By language" in text
+
+
+def test_walkthrough_notebook_is_saved_with_outputs_and_no_errors():
+    import json
+
+    nb = json.loads((Path(__file__).resolve().parents[1] / "moeen_walkthrough.ipynb").read_text(encoding="utf-8"))
+    code = [c for c in nb["cells"] if c["cell_type"] == "code"]
+    outs = [o for c in code for o in c.get("outputs", [])]
+    assert code and all(o["output_type"] != "error" for o in outs)
+    assert sum("image/png" in o.get("data", {}) for o in outs) >= 5
